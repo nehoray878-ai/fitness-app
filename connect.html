@@ -13,18 +13,21 @@ const $ = i => document.getElementById(i), K = 'fit.connect.key';
 let key = null; try { key = localStorage.getItem(K); } catch { }
 if (!/^[\w-]{32}$/.test(key || '')) { key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_'); try { localStorage.setItem(K, key); } catch { } }
 $('code').value = `// שומר את הצעדים היומיים ומחזיר אותם לאפליקציה. לא ניגש לשום מידע אחר בחשבון.
-var KEY = '${key}';
+// הקוד הסודי לא כתוב כאן: הראשון שמתחבר קובע אותו. איפוס: הרץ את resetKey.
 
 function doPost(e) {
   var p = (e && e.parameter) || {};
-  if (p.k !== KEY) return reply({ ok: false, error: 'key' });
-  var store = PropertiesService.getScriptProperties();
+  var store = PropertiesService.getScriptProperties(), key = store.getProperty('key');
+  if (!key && /^[\\w-]{32}$/.test(p.k || '')) { key = p.k; store.setProperty('key', key); }
+  if (!key || p.k !== key) return reply({ ok: false, error: 'key' });
   if (p.t) store.setProperty('d' + new Date().toISOString().slice(0, 10), String(p.t).slice(0, 2000));
   var all = store.getProperties();
   var days = Object.keys(all).filter(function (k) { return /^d\\d{4}-/.test(k); }).sort();
   while (days.length > 40) store.deleteProperty(days.shift());
   return reply({ ok: true, texts: days.map(function (k) { return all[k]; }) });
 }
+
+function resetKey() { PropertiesService.getScriptProperties().deleteProperty('key'); }
 
 function doGet() { return reply({ ok: false, error: 'key' }); }
 
@@ -39,7 +42,7 @@ $('go').onclick = async () => {
   if (!m) return say('זו לא הכתובת הנכונה. היא מסתיימת ב־/exec.'); say('בודק…');
   try {
     const r = await fetch(m[1], { method: 'POST', body: new URLSearchParams({ k: key }), credentials: 'omit' }), o = JSON.parse(await r.text());
-    if (o.ok !== true) return say('הסקריפט עונה, אבל עם קוד סודי אחר. העתק שוב את הסקריפט ופרוס גרסה חדשה.');
+    if (o.ok !== true) return say('הסקריפט עונה, אבל עם קוד סודי אחר. ב־Google הרץ את resetKey ונסה שוב.');
     $('out').value = m[1] + '#' + key; $('done').hidden = false; say('עובד. זה קוד החיבור שלך:');
   } catch { say('הסקריפט לא ענה. בדוק שבחרת Anyone, ושהעתקת את הכתובת של Web app.'); }
 };

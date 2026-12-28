@@ -22,7 +22,7 @@ function doPost(e) {
   if (!key || p.k !== key) return reply({ ok: false, error: 'key' });
   var day = new Date().toISOString().slice(0, 10);
   if (p.t) store.setProperty('d' + day, String(p.t).slice(0, 2000));
-  if (p.c) store.setProperty('c' + day, String(p.c).slice(0, 2000));
+  if (p.b) store.setProperty('c' + day, String(p.b).slice(0, 2000));
   if (p.w === 'start' || p.w === 'end') store.setProperty('w' + Date.now(), p.w);
   var all = store.getProperties();
   function keep(re, max) {

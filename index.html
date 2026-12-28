@@ -109,7 +109,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = '4293a42f38d9';
+const VERSION = 'bb8fbd35bcd3';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -1555,7 +1555,7 @@ ACT.stepsOpen = () => {
   modal(`<h2>חיבור השעון</h2><p class="sm">${on && l ? 'החיבור פעיל. הנתונים מתעדכנים בכל פתיחה, לפי מה שהאייפון שלח לאחרונה.' : 'האייפון שולח את הצעדים לסקריפט פרטי בחשבון Google שלך, והאפליקציה קוראת אותם משם לבד. מגדירים פעם אחת.'}</p>
   ${l ? `<details ${on ? '' : 'open'}><summary>הקיצור באייפון</summary><div style="display:grid;gap:10px"><div class="g2"><button class="btn sm" data-act="linkCopy" data-k="url">העתק כתובת</button><button class="btn sm" data-act="linkCopy" data-k="key">העתק קוד סודי</button></div>
   <h3>צעדים</h3><ol class="steps"><li>"חיפוש דגימות בריאות": סוג צעדים, 7 הימים האחרונים, מקור השעון, קיבוץ לפי יום.</li><li>"מלל": המשתנה עם הערך, ואחריו המשתנה עם תאריך ההתחלה.</li><li>"קבלת תוכן של כתובת אינטרנט": הכתובת, שיטה POST, בקשת גוף טופס. שדה ${E('k')} עם הקוד הסודי, ושדה ${E('t')} עם המלל.</li></ol>
-  <h3>קלוריות</h3><p class="sm">באותו קיצור, שוב אותן שלוש פעולות. הסוג הוא אנרגיה פעילה, והשדה השני נקרא ${E('c')} במקום ${E('t')}.</p>
+  <h3>קלוריות</h3><p class="sm">באותו קיצור, שוב אותן שלוש פעולות. הסוג הוא אנרגיה פעילה, והשדה השני נקרא ${E('b')} במקום ${E('t')}.</p>
   <h3>אימונים</h3><p class="sm">שתי אוטומציות מסוג "אימון ב־Apple Watch", אחת להתחלה ואחת לסיום. בכל אחת פעולה אחת: "קבלת תוכן של כתובת אינטרנט" עם ${E('k')}, ושדה ${E('w')} עם ${E('start')} או ${E('end')}.</p>
   <h3>עדכון לבד</h3><p class="sm">אוטומציה מסוג יישום, "נפתח", על אפליקציה שאתה פותח כמה פעמים ביום. נתוני הבריאות נעולים כשהאייפון נעול, ולכן שעה קבועה פחות אמינה.</p></div></details>
   <button class="btn pri" data-act="mailSync">${on ? 'עדכן עכשיו' : 'בדוק והבא נתונים'}</button>` : `<ol class="steps"><li>במחשב פתח את <a href="connect.html" target="_blank" rel="noopener">דף החיבור</a> ופעל לפיו. בסוף תקבל קוד חיבור.</li><li>הדבק אותו כאן, באייפון.</li></ol><label class="f">קוד חיבור<input id="st-l" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn pri" data-act="linkSave">חבר</button>`}<p class="sm" id="st-m" role="status">${esc(Mail.msg)}</p>

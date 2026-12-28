@@ -109,7 +109,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = 'bf2441c9739b';
+const VERSION = '6078858c3479';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -334,7 +334,7 @@ function cleanProfile(p) {
   return q;
 }
 const cleanPlanItems = a => (Array.isArray(a) ? a : []).slice(0, 20).map(i => { i = obj(i); return Object.hasOwn(EX, i.ex) && EX[i.ex].u !== 'cardio' && num(i.sets, 1, 10) && num(i.lo, 1, 600) && num(i.hi, 1, 600) && num(i.rest, 0, 600) ? { ex: i.ex, sets: Math.round(i.sets), lo: i.lo, hi: i.hi, rest: i.rest } : null; }).filter((x, k, l) => x && l.findIndex(y => y && y.ex === x.ex) === k);
-const cleanEvents = a => (Array.isArray(a) ? a : []).filter(e => num(obj(e).t, 1e12, 1e14) && ['s', 'e'].includes(e.k)).map(e => ({ t: e.t, k: e.k })).sort((x, y) => x.t - y.t).slice(-60);
+const cleanEvents = a => (Array.isArray(a) ? a : []).filter(e => num(obj(e).t, 1e12, 1e14) && ['s', 'e'].includes(e.k)).map(e => ({ t: e.t, k: e.k })).sort((x, y) => x.t - y.t).slice(-400);
 function cleanItem(it) {
   it = obj(it); if (!Object.hasOwn(EX, it.ex)) return null;
   if (EX[it.ex].u === 'cardio') {
@@ -752,7 +752,7 @@ function render(top) {
   drawBar(); AFTER.forEach(f => f(v)); if (top) scrollTo(0, 0);
 }
 ACT.tab = d => { UI.tab = d.k; UI.sub = null; UI.view = null; UI.date = null; render(1); };
-ACT.sub = d => { UI.tab = 'more'; UI.sub = SUBS.includes(d.k) ? d.k : null; UI.view = null; UI.date = null; render(1); };
+ACT.sub = d => { UI.tab = 'more'; UI.sub = SUBS.includes(d.k) ? d.k : null; UI.more = 0; UI.view = null; UI.date = null; render(1); };
 const subTop = (h, s = '') => `<header class="top"><div>${s ? `<p class="sm mut">${s}</p>` : ''}<h1>${h}</h1></div><button class="btn sm auto" data-act="sub" data-k="">חזרה</button></header>`;
 const banners = () => (!storageOK ? '<div class="tile warn" style="margin-top:12px"><h3>הנתונים לא נשמרים במכשיר הזה</h3><p class="sm">הדפדפן חוסם שמירה. ייצא גיבוי בסוף כל שימוש, או פתח בדפדפן רגיל ולא בגלישה פרטית.</p></div>' : '') + (corrupt ? '<div class="tile warn" style="margin-top:12px"><h3>הנתונים השמורים פגומים</h3><p class="sm">שמרתי עותק שלהם בצד. ייבא את הגיבוי האחרון שלך.</p><button class="btn sm" data-act="importOpen">ייבוא גיבוי</button></div>' : '');
 
@@ -1013,7 +1013,7 @@ ACT.finPart = () => { closeModal(); doFinish(); };
 /* "עשיתי את הכול" משלים סטים שלא סומנו לפי מה שנרשם או לפי היעד */
 ACT.finAll = () => { for (const it of S.active.items) { const prev = prevShown(S, it.ex, S.active.date); it.sets.forEach((s, k) => { if (!s.d) { s.r = s.r ?? defReps(it, k, prev); s.d = true; } }); } closeModal(); doFinish(); };
 function doFinish() {
-  const A = S.active, before = bestOf(S), log = { id: 'l' + Date.now().toString(36), date: A.date, name: A.name, dl: false, wt: !!A.end, at: Date.now(), dur: Math.round(A.items[0].sets ? elapsed(A) : A.items[0].min),
+  const A = S.active, before = bestOf(S), log = { id: 'l' + Date.now().toString(36), date: A.date, name: A.name, dl: false, wt: !!A.end, at: A.end || Date.now(), dur: Math.round(A.items[0].sets ? elapsed(A) : A.items[0].min),
     items: A.items.map(it => it.sets ? { ex: it.ex, sets: it.sets.filter(s => s.d).map(s => ({ w: s.w || null, r: s.r, d: true })) } : (({ t, tm, ...r }) => r)(it)).filter(it => it.sets ? it.sets.length : it.d) };
   if (A.end) S.watch.seen = Math.max(S.watch.seen, A.end);
   const p0 = progState(S).i; S.logs.push(log); S.logs.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at); S.active = null; UI.view = null; UI.tab = 'home'; UI.edit = null; save(); unlock();
@@ -1097,7 +1097,13 @@ document.addEventListener('input', e => { if (e.target.id === 'b-name' && S.buil
 
 /* ===== אימונים שהשעון דיווח עליהם ===== */
 /* התחלה וסיום מגיעים כאירועים. סיום בלי התחלה תוך 5 שעות נשמר בלי משך, ופחות מדקה הוא הפעלה בטעות */
-function watchDone() { const o = []; let s = 0; for (const e of S.watch.ev) if (e.k === 's') s = e.t; else { o.push({ a: s && e.t - s < 18e6 ? s : 0, b: e.t }); s = 0; } return o.filter(x => (!x.a || x.b - x.a >= 6e4) && x.b > S.watch.seen && Date.now() - x.b < 3 * 864e5); }
+function watchAll() { const o = []; let s = 0; for (const e of S.watch.ev) if (e.k === 's') s = e.t; else { o.push({ a: s && e.t - s < 18e6 ? s : 0, b: e.t }); s = 0; } return o.filter(x => !x.a || x.b - x.a >= 6e4); }
+const watchDone = () => watchAll().filter(x => x.b > S.watch.seen && Date.now() - x.b < 3 * 864e5);
+/* היסטוריה: כל מה שהשעון דיווח, עם שם האימון שנרשם באותו זמן */
+function watchHist() {
+  const a = watchAll().reverse(), n = UI.more || 10;
+  return `<section class="tile"><div class="row"><h2>אימונים מהשעון</h2>${a.length ? `<span class="mut">${N(a.length)}</span>` : ''}</div>${a.length ? `<div>${a.slice(0, n).map(x => { const l = S.logs.find(l => l.at && Math.abs(l.at - x.b) < 45 * 6e4); return `<div class="kv"><span>${l ? esc(l.name) : 'אימון'}<br><span class="sm mut">${fmtD(iso(new Date(x.b)))}, ${x.a ? hm(x.a) + ' עד ' + hm(x.b) : 'הסתיים ב־' + hm(x.b)}</span></span><b>${x.a ? N(Math.round((x.b - x.a) / 6e4)) + ' דקות' : ''}</b></div>`; }).join('')}</div>${a.length > n ? '<button class="btn sm" data-act="more">הצג עוד</button>' : ''}` : '<p class="mut">האימון הראשון שתתחיל ותסיים בשעון יופיע כאן.</p>'}<button class="link" data-act="sub" data-k="hist">לכל האימונים, גם בלי שעון</button></section>`;
+}
 /* האימון הפתוח הסתיים בשעון */
 const watchEnd = () => { const A = S.active; if (!A || A.end) return 0; const x = watchDone().filter(x => x.b > A.t0 + 6e4).pop(); return x ? x.b : 0; };
 /* אימון שכבר נרשם ידנית באותו זמן לא יופיע שוב */
@@ -1189,7 +1195,7 @@ ACT.nut = d => { const x = S.nut[curDate()] ||= {}, v = d.v === '1'; if (d.home 
 const homeTiles = () => {
   const t = today(), ks = Object.keys(S.weigh).sort(), l = ks.pop(), n = nutrition(S), x = S.nut[t] || {}, v = S.steps[t], g = stepGoal(S, t), kc = S.burn[t], tk = (k, h) => `<button class="check" data-act="nut" data-k="${k}" data-v="${x[k] ? 0 : 1}" data-home="1" aria-pressed="${x[k] === true}"><span class="tick ${x[k] ? 'on' : ''}">${x[k] ? '✓' : ''}</span><span>${h}</span></button>`;
   return `<div class="g2"><button class="tile teal sq2" data-act="tab" data-k="body"><span class="mut">משקל</span><span class="big">${l ? N(S.weigh[l]) : '–'}</span><span class="sm">${distTxt()}</span><span class="sm mut">${l === t ? 'נשקלת היום' : l ? 'נשקלת ב־' + fmtD(l) : 'עוד לא נשקלת'}</span></button>
-  <button class="tile plum sq2" data-act="sub" data-k="steps"><span class="mut">צעדים היום</span><span class="big">${v != null ? nf(v) : '–'}</span><span class="sm">${g ? 'יעד ' + nf(g) : S.stepMail ? 'השבוע מודדים' : 'חבר את השעון'}</span>${kc != null ? `<span class="sm">${nf(kc)} קק״ל נשרפו</span>` : ''}</button></div>
+  <button class="tile plum sq2" data-act="sub" data-k="steps"><span class="mut">צעדים היום</span><span class="big">${v != null ? nf(v) : '–'}</span><span class="sm">${g ? 'יעד ' + nf(g) : S.stepMail ? 'השבוע מודדים' : 'חבר את השעון'}</span>${kc != null ? `<span class="sm">${nf(kc)} קק״ל נשרפו</span>` : ''}${S.stepMail ? '<span class="sm mut">גרפים ואימוני שעון ‹</span>' : ''}</button></div>
   ${Mail.msg && S.stepMail ? `<p class="sm" style="color:#ffb988">${esc(Mail.msg)}</p>` : ''}
   <section class="tile"><div class="row"><h2>תזונה היום</h2><button class="link" data-act="sub" data-k="food">פרטים</button></div>${tk('k', `עמדתי ב־${N(n.kcal.toLocaleString('en-US'))} קק״ל`)}${tk('p', `אכלתי ${N(n.protein)} גרם חלבון`)}</section>`;
 };
@@ -1346,6 +1352,7 @@ VIEWS.steps = () => {
   const t = today(), v = S.steps[t], g = stepGoal(S, t), wk = wkOf(t), hit = g ? stepsIn(S, wk).filter(x => x >= g).length : 0, pct = g && v ? Math.min(100, v / g * 100) : 0, kc = S.burn[t], bs = Object.keys(S.burn).filter(d => d < t && diffD(d, t) <= 7).map(d => S.burn[d]);
   return subTop('שעון, צעדים וקלוריות') + `<section class="tile"><div class="row"><h2>צעדים היום</h2>${g ? `<span class="tag ${v >= g ? 'g' : ''}">יעד ${nf(g)}</span>` : ''}</div><p class="big">${v != null ? nf(v) : '–'}</p>${g ? `<div class="meter"><i style="width:${pct}%"></i></div><p class="sm mut">${v >= g ? 'עמדת ביעד של היום. ' : v != null ? `עוד ${nf(g - v)} ליעד. ` : ''}השבוע: ${N(hit)} ימים ביעד. ${g < STEP_CAP ? '5 ימים מעלים את היעד הבא ב־500.' : 'זה יעד התחזוקה, ונשארים עליו.'}</p>` : '<p class="sm mut">קודם מודדים שבוע רגיל, בלי יעד. אחרי 3 ימים רשומים לפחות, היעד הראשון נקבע ביום ראשון.</p>'}${Object.keys(S.steps).length ? '<div class="chart" id="cst"></div><div class="legend"><span><i class="sq"></i>ביעד</span><span><i class="sq lo"></i>מתחת ליעד</span><span><i class="gl"></i>היעד</span></div>' : ''}</section>
   <section class="tile"><h2>קלוריות שנשרפו היום</h2>${Object.keys(S.burn).length ? `<p class="big">${kc != null ? nf(kc) : '–'}</p><p class="sm mut">קלוריות פעילות מהשעון: כל התנועה של היום, כולל האימונים. בלי מה שהגוף שורף במנוחה.${bs.length ? ` ממוצע בשבוע האחרון: ${nf(bs.reduce((a, x) => a + x, 0) / bs.length)}.` : ''}</p><div class="chart" id="cbr"></div><p class="hint">היעד בתזונה כבר כולל אימונים. לא מוסיפים אוכל לפי המספר הזה.</p>` : '<p class="mut">יופיע אחרי שהאייפון ישלח קלוריות.</p>'}</section>
+  ${watchHist()}
   <button class="btn ${S.stepMail ? '' : 'pri'}" data-act="stepsOpen">${S.stepMail ? 'חיבור השעון ועדכון' : 'חבר את השעון'}</button>${Mail.msg ? `<p class="sm" style="color:#ffb988">${esc(Mail.msg)}</p>` : ''}`;
 };
 /* --- הבאת צעדים אוטומטית: קיצור באייפון שולח מייל מהמשתמש לעצמו, והאפליקציה מחפשת רק מיילים כאלה --- */

@@ -101,7 +101,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = 'd5f4e0a170cd';
+const VERSION = '71f0bd80a269';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -1608,10 +1608,12 @@ const Link = {
     } finally { clearTimeout(t); }
   }
 };
-/* הקיצור שולח רשימת תאריכים, סימן = ורשימת מספרים באותו סדר. כשהאורכים שונים אי אפשר לדעת מה שייך למה */
+/* הקיצור שולח את כל התאריכים ואחריהם את כל המספרים, גם צמוד ובלי מפריד. המספר ה־n שייך לתאריך ה־n.
+   כשהכמויות שונות אי אפשר לדעת מה שייך למה, אלא אם בכל שורה יש תאריך משלה */
 function pairSteps(t) {
-  const [a, b, x] = String(t).split('='); if (b == null) return t; if (x != null) return '';
-  const L = v => v.split(/\r?\n/).map(y => y.trim()).filter(Boolean), d = L(a), n = L(b); return d.length === n.length ? d.map((y, i) => y + ' ' + n[i]).join('\n') : '';
+  t = String(t).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''); const D = /\d{4}-\d\d-\d\d/g, d = t.match(D) || [], n = t.replace(D, ' ').match(/\d[\d,٬]*(?:\.\d+)?/g) || [];
+  if (d.length && d.length === n.length) return d.map((x, i) => x + ' ' + n[i]).join('\n');
+  return t.split(/\r?\n/).every(l => !/\d/.test(l) || /\d{4}-\d\d-\d\d\D+\d/.test(l)) ? t : '';
 }
 Mail.why = c => ({ key: 'הקוד הסודי לא מתאים לסקריפט. העתק שוב את קוד החיבור.', deploy: 'הסקריפט ב־Google לא ענה כמו שצריך. בדוק שבפריסה נבחר Anyone.' }[c] || (navigator.onLine === false ? 'אין אינטרנט. הצעדים יתעדכנו בפתיחה הבאה.' : 'לא הצלחתי להגיע ל־Google. נסה שוב בעוד רגע.'));
 Mail.sync = async function (user) {
@@ -1635,7 +1637,7 @@ ACT.stepsOpen = () => {
   const g = stepGoal(S, today()), on = S.stepMail, l = Link.get();
   modal(`<h2>צעדים מאפל ווטש</h2><p class="sm">${on && l ? 'החיבור פעיל. הצעדים מתעדכנים בכל פתיחה, לפי מה שהאייפון שלח לאחרונה.' : 'האייפון שולח את הצעדים לסקריפט פרטי בחשבון Google שלך, והאפליקציה קוראת אותם משם לבד. מגדירים פעם אחת.'}</p>
   ${l ? `<details ${on ? '' : 'open'}><summary>הקיצור באייפון</summary><div style="display:grid;gap:10px"><p class="sm mut">שמות הפעולות כאן באנגלית. אם האייפון בעברית, הם מתורגמים.</p><div class="g2"><button class="btn sm" data-act="linkCopy" data-k="url">העתק כתובת</button><button class="btn sm" data-act="linkCopy" data-k="key">העתק קוד סודי</button></div>
-  <h3>הקיצור</h3><ol class="steps"><li>באפליקציית קיצורים (${E('Shortcuts')}) לחץ + והוסף ${E('Find Health Samples')}. סוג: ${E('Steps')}.</li><li>מסננים: ${E('Start Date is in the last 7 days')}, וגם ${E('Source is')} השעון שלך, כדי שהטלפון לא ייספר פעמיים. למטה: ${E('Group By Day')}.</li><li>הוסף "מלל" (${E('Text')}) בשורה אחת: המשתנה "דגימות בריאות" עם ${E('Start Date')} בפורמט ${E('yyyy-MM-dd')}, אחריו ${E('=')}, ואחריו שוב "דגימות בריאות" עם ${E('Value')}.</li><li>הוסף ${E('Get Contents of URL')} והדבק את הכתובת.</li><li>פתח את החץ. ${E('Method: POST')}, ${E('Request Body: Form')}. הוסף שני שדות טקסט: ${E('k')} עם הקוד הסודי, ו־${E('t')} עם המשתנה "מלל".</li><li>הפעל פעם אחת ואשר את הבקשות.</li></ol>
+  <h3>הקיצור</h3><ol class="steps"><li>באפליקציית קיצורים (${E('Shortcuts')}) לחץ + והוסף ${E('Find Health Samples')}. סוג: ${E('Steps')}.</li><li>מסננים: ${E('Start Date is in the last 7 days')}, וגם ${E('Source is')} השעון שלך, כדי שהטלפון לא ייספר פעמיים. למטה: ${E('Group By Day')}.</li><li>הוסף "מלל" (${E('Text')}) בשורה אחת: המשתנה "דגימות בריאות" עם ${E('Start Date')} בפורמט ${E('yyyy-MM-dd')}, ומיד אחריו שוב "דגימות בריאות" עם ${E('Value')}.</li><li>הוסף ${E('Get Contents of URL')} והדבק את הכתובת.</li><li>פתח את החץ. ${E('Method: POST')}, ${E('Request Body: Form')}. הוסף שני שדות טקסט: ${E('k')} עם הקוד הסודי, ו־${E('t')} עם המשתנה "מלל".</li><li>הפעל פעם אחת ואשר את הבקשות.</li></ol>
   <h3>האוטומציה</h3><ol class="steps"><li>בלשונית ${E('Automation')} לחץ + ובחר ${E('App')}, ${E('Is Opened')}. בחר אפליקציה שאתה פותח כמה פעמים ביום. נתוני הבריאות נעולים כשהאייפון נעול, ולכן שעה קבועה פחות אמינה.</li><li>בחר ${E('Run Immediately')} ואת הקיצור שיצרת.</li></ol><p class="sm mut">בפעם הראשונה השווה יום אחד לאפליקציית הבריאות.</p></div></details>
   <button class="btn pri" data-act="mailSync">${on ? 'עדכן עכשיו' : 'בדוק והבא צעדים'}</button>` : `<ol class="steps"><li>במחשב פתח את <a href="connect.html" target="_blank" rel="noopener">דף החיבור</a> ופעל לפיו. בסוף תקבל קוד חיבור.</li><li>הדבק אותו כאן, באייפון.</li></ol><label class="f">קוד חיבור<input id="st-l" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn pri" data-act="linkSave">חבר</button>`}<p class="sm" id="st-m" role="status">${esc(Mail.msg)}</p>
   <details><summary>בלי Google: הדבקה</summary><label class="f"><small>בקיצור, במקום ${E('Get Contents of URL')}, בחר ${E('Copy to Clipboard')}. הפעל אותו, ואז לחיצה ארוכה כאן ו"הדבק".</small><textarea id="st-p" rows="2" dir="ltr" autocomplete="off" aria-label="הדבקת צעדים"></textarea></label></details>

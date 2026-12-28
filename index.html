@@ -101,7 +101,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = '71f0bd80a269';
+const VERSION = '2d0de761f8c4';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -1608,10 +1608,20 @@ const Link = {
     } finally { clearTimeout(t); }
   }
 };
+/* התאריך מגיע לפעמים בפורמט של האייפון ולא כ־yyyy-MM-dd. כאן כולם הופכים לאותו פורמט, והשעות יורדות */
+const MON_HE = ['ינו', 'פבר', 'מרץ', 'אפר', 'מאי', 'יונ', 'יול', 'אוג', 'ספט', 'אוק', 'נוב', 'דצמ'], MON_EN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function isoDates(t) {
+  const mk = (y, m, d) => ' ' + (y.length === 2 ? '20' + y : y) + '-' + pad(+m) + '-' + pad(+d) + ' ', mon = x => { x = x.toLowerCase(); let i = MON_HE.findIndex(q => x.startsWith(q)); if (i < 0) i = MON_EN.findIndex(q => x.startsWith(q)); return i + 1; };
+  return t.replace(/(20\d\d-\d\d-\d\d)T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?/g, '$1 ')
+    .replace(/(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)/g, (a, d, m, y) => +m < 13 ? mk(y, m, d) : a)
+    .replace(/(\d{1,2})\s+(?:ב)?([א-ת]{3,8}|[a-z]{3,9})[׳'.]?,?\s+(20\d\d)/gi, (a, d, m, y) => mon(m) ? mk(y, mon(m), d) : a)
+    .replace(/([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d\d)/gi, (a, m, d, y) => mon(m) ? mk(y, mon(m), d) : a)
+    .replace(/\d{1,2}:\d\d(:\d\d)?(\s*[ap]m)?/gi, ' ');
+}
 /* הקיצור שולח את כל התאריכים ואחריהם את כל המספרים, גם צמוד ובלי מפריד. המספר ה־n שייך לתאריך ה־n.
    כשהכמויות שונות אי אפשר לדעת מה שייך למה, אלא אם בכל שורה יש תאריך משלה */
 function pairSteps(t) {
-  t = String(t).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''); const D = /\d{4}-\d\d-\d\d/g, d = t.match(D) || [], n = t.replace(D, ' ').match(/\d[\d,٬]*(?:\.\d+)?/g) || [];
+  t = isoDates(String(t).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\u00a0\u202f]/g, ' ')); const D = /\d{4}-\d\d-\d\d/g, d = t.match(D) || [], n = t.replace(D, ' ').match(/\d[\d,٬]*(?:\.\d+)?/g) || [];
   if (d.length && d.length === n.length) return d.map((x, i) => x + ' ' + n[i]).join('\n');
   return t.split(/\r?\n/).every(l => !/\d/.test(l) || /\d{4}-\d\d-\d\d\D+\d/.test(l)) ? t : '';
 }
@@ -1621,9 +1631,9 @@ Mail.sync = async function (user) {
   if (this.busy || !S.plan || !l || (!user && (!S.stepMail || Date.now() - this.at < 5 * 6e4))) return;
   this.busy = true; this.at = Date.now(); let ok = false;
   try {
-    const o = {}; for (const t of await Link.fetch(l)) { const x = parseSteps(pairSteps(t)); for (const k in x) o[k] = Math.max(o[k] || 0, x[k]); }
+    const got = await Link.fetch(l), o = {}; for (const t of got) { const x = parseSteps(pairSteps(t)); for (const k in x) o[k] = Math.max(o[k] || 0, x[k]); }
     const ks = Object.keys(o); ok = true; for (const k of ks) S.steps[k] = Math.max(S.steps[k] || 0, o[k]);
-    this.msg = ks.length ? '' : 'החיבור תקין, אבל עוד לא הגיעו צעדים. הפעל את הקיצור באייפון ולחץ שוב.';
+    this.msg = ks.length ? '' : got.length ? 'הגיע מהקיצור טקסט שלא הצלחתי לקרוא. צלם ושלח: ' + (got[got.length - 1].replace(/\s+/g, ' ').trim().slice(0, 200) || '(ריק)') : 'החיבור תקין, אבל עוד לא הגיעו צעדים. הפעל את הקיצור באייפון ולחץ שוב.';
     if (ks.length) { S.stepMail = true; save(); }
   } catch (e) { this.msg = this.why(e?.code); }
   this.busy = false;

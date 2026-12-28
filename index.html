@@ -101,7 +101,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = '2d0de761f8c4';
+const VERSION = '3774d67f9dac';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -1616,7 +1616,7 @@ function isoDates(t) {
     .replace(/(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)/g, (a, d, m, y) => +m < 13 ? mk(y, m, d) : a)
     .replace(/(\d{1,2})\s+(?:ב)?([א-ת]{3,8}|[a-z]{3,9})[׳'.]?,?\s+(20\d\d)/gi, (a, d, m, y) => mon(m) ? mk(y, mon(m), d) : a)
     .replace(/([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(20\d\d)/gi, (a, m, d, y) => mon(m) ? mk(y, mon(m), d) : a)
-    .replace(/\d{1,2}:\d\d(:\d\d)?(\s*[ap]m)?/gi, ' ');
+    .replace(/\d{1,2}:\d\d(:\d\d)?(\s*[ap]m)?(\s*[+-]\d\d:?\d\d)?/gi, ' ');
 }
 /* הקיצור שולח את כל התאריכים ואחריהם את כל המספרים, גם צמוד ובלי מפריד. המספר ה־n שייך לתאריך ה־n.
    כשהכמויות שונות אי אפשר לדעת מה שייך למה, אלא אם בכל שורה יש תאריך משלה */
@@ -1633,7 +1633,7 @@ Mail.sync = async function (user) {
   try {
     const got = await Link.fetch(l), o = {}; for (const t of got) { const x = parseSteps(pairSteps(t)); for (const k in x) o[k] = Math.max(o[k] || 0, x[k]); }
     const ks = Object.keys(o); ok = true; for (const k of ks) S.steps[k] = Math.max(S.steps[k] || 0, o[k]);
-    this.msg = ks.length ? '' : got.length ? 'הגיע מהקיצור טקסט שלא הצלחתי לקרוא. צלם ושלח: ' + (got[got.length - 1].replace(/\s+/g, ' ').trim().slice(0, 200) || '(ריק)') : 'החיבור תקין, אבל עוד לא הגיעו צעדים. הפעל את הקיצור באייפון ולחץ שוב.';
+    this.msg = ks.length ? '' : got.length ? 'הגיע מהקיצור טקסט שלא הצלחתי לקרוא. צלם ושלח: ' + (got[got.length - 1].replace(/\s+/g, ' ').trim().slice(0, 700) || '(ריק)') : 'החיבור תקין, אבל עוד לא הגיעו צעדים. הפעל את הקיצור באייפון ולחץ שוב.';
     if (ks.length) { S.stepMail = true; save(); }
   } catch (e) { this.msg = this.why(e?.code); }
   this.busy = false;

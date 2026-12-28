@@ -109,7 +109,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = 'bb8fbd35bcd3';
+const VERSION = 'bf2441c9739b';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -1096,8 +1096,8 @@ ACT.bStart = () => { if (S.active) return toast('יש אימון פתוח. סי�
 document.addEventListener('input', e => { if (e.target.id === 'b-name' && S.build) { S.build.name = e.target.value; save(); } });
 
 /* ===== אימונים שהשעון דיווח עליהם ===== */
-/* התחלה וסיום מגיעים כאירועים. סיום בלי התחלה תוך 5 שעות נשמר בלי משך */
-function watchDone() { const o = []; let s = 0; for (const e of S.watch.ev) if (e.k === 's') s = e.t; else { o.push({ a: s && e.t - s < 18e6 ? s : 0, b: e.t }); s = 0; } return o.filter(x => x.b > S.watch.seen && Date.now() - x.b < 3 * 864e5); }
+/* התחלה וסיום מגיעים כאירועים. סיום בלי התחלה תוך 5 שעות נשמר בלי משך, ופחות מדקה הוא הפעלה בטעות */
+function watchDone() { const o = []; let s = 0; for (const e of S.watch.ev) if (e.k === 's') s = e.t; else { o.push({ a: s && e.t - s < 18e6 ? s : 0, b: e.t }); s = 0; } return o.filter(x => (!x.a || x.b - x.a >= 6e4) && x.b > S.watch.seen && Date.now() - x.b < 3 * 864e5); }
 /* האימון הפתוח הסתיים בשעון */
 const watchEnd = () => { const A = S.active; if (!A || A.end) return 0; const x = watchDone().filter(x => x.b > A.t0 + 6e4).pop(); return x ? x.b : 0; };
 /* אימון שכבר נרשם ידנית באותו זמן לא יופיע שוב */

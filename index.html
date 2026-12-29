@@ -117,7 +117,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = 'ba14829d755f';
+const VERSION = '5bb0fe2fb68e';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -871,7 +871,7 @@ const TABS = [['home', 'היום'], ['plan', 'אימונים'], ['body', 'משק
 /* מסכי המשנה של "עוד" */
 const SUBS = ['food', 'steps', 'data', 'hist', 'cal', 'photos', 'backup', 'waist'];
 function render(top) {
-  const v = !S.plan || UI.view === 'form' ? 'form' : UI.view === 'workout' && S.active ? 'workout' : ['build', 'prog'].includes(UI.view) ? UI.view : UI.tab === 'more' && UI.sub ? UI.sub : UI.tab;
+  const v = !S.plan || UI.view === 'form' ? 'form' : UI.view === 'workout' && S.active ? 'workout' : ['build', 'prog', 'rec'].includes(UI.view) ? UI.view : UI.tab === 'more' && UI.sub ? UI.sub : UI.tab;
   $('#app').innerHTML = banners() + VIEWS[v]();
   const full = v === 'form' || v === 'workout' || v === 'build';
   $('#nav').innerHTML = full ? '' : '<nav aria-label="ניווט"><div>' + TABS.filter(t => VIEWS[t[0]]).map(([k, n]) => `<button data-act="tab" data-k="${k}" ${k === UI.tab ? 'aria-current="page"' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join('') + '</div></nav>';
@@ -1205,7 +1205,54 @@ ACT.runInfo = d => { const r = PROG[+d.n - 1], cur = progState(S, today()).i + 1
 ACT.runJump = d => { S.prog = { i: +d.n - 1, at: Date.now(), v: 2 }; UI.view = null; UI.tab = 'plan'; UI.kind = 'run'; save(); closeModal(); render(1); toast('הריצה הבאה: ' + d.n); };
 
 /* --- כוח: האימונים שלי ובנייה מהמאגר --- */
-const strPage = () => ring('buildNew', S.build?.items.length ? 'המשך' : 'בנה', S.build?.items.length ? 'לבנות את האימון' : 'אימון כוח');
+/* אימונים מומלצים לחדר כושר. החלוקה קבועה, ובכל חלוקה שלושה אימונים בתרגילים אחרים. שורה: תרגיל, סטים, מה הוא מכסה */
+const RECS = {
+  push: { n: 'חזה ויד אחורית', v: {
+    a: ['מוט, משקולות וכבלים', [['bench', 3, 'חזה אמצעי'], ['inc_db', 3, 'חזה עליון'], ['cable_fly', 3, 'חזה תחתון'], ['close_bench', 3, 'יד אחורית, כל הראשים'], ['rope_ext', 3, 'יד אחורית, הראש הארוך']]],
+    b: ['מכונות וכבלים', [['inc_press', 3, 'חזה עליון'], ['chest_press', 3, 'חזה אמצעי'], ['pec_deck', 3, 'חזה, כיווץ מלא'], ['oh_db', 3, 'יד אחורית, הראש הארוך'], ['pushdown', 3, 'יד אחורית, הראש החיצוני']]],
+    c: ['דגש על חזה עליון', [['inc_bench', 3, 'חזה עליון'], ['db_bench', 3, 'חזה אמצעי'], ['db_fly', 3, 'חזה במתיחה'], ['skull', 3, 'יד אחורית, הראש הארוך'], ['kickback', 3, 'יד אחורית, הראש החיצוני']]] } },
+  pull: { n: 'גב, יד קדמית וכתפיים', v: {
+    a: ['כבלים ומשקולות', [['pulldown', 3, 'רוחב הגב'], ['cable_row', 3, 'אמצע הגב'], ['db_press', 3, 'כתף קדמית'], ['lateral', 3, 'כתף אמצעית'], ['face_pull', 2, 'כתף אחורית וטרפז'], ['inc_curl', 3, 'יד קדמית במתיחה'], ['hammer', 2, 'יד קדמית ואמה']]],
+    b: ['מכונות', [['pulldown_close', 3, 'רוחב הגב'], ['mach_row', 3, 'אמצע הגב'], ['mach_press', 3, 'כתף קדמית'], ['mach_lateral', 3, 'כתף אמצעית'], ['rev_deck', 2, 'כתף אחורית'], ['preacher', 3, 'יד קדמית, חלק תחתון'], ['cable_curl', 2, 'יד קדמית במתח רציף']]],
+    c: ['משקולות חופשיות', [['tbar_row', 3, 'עובי הגב'], ['straight_pull', 3, 'רוחב הגב'], ['arnold', 3, 'כתף קדמית'], ['cable_lateral', 3, 'כתף אמצעית'], ['rear_fly', 2, 'כתף אחורית'], ['bb_curl', 3, 'יד קדמית'], ['conc_curl', 2, 'יד קדמית, כיווץ מלא']]] } },
+  legs: { n: 'רגליים', v: {
+    a: ['סקוואט ודדליפט', [['back_squat', 3, 'ירך קדמית, ישבן ומקרבים'], ['rdl', 3, 'ירך אחורית וישבן'], ['leg_ext', 3, 'ירך קדמית, ראש ישר'], ['seat_curl', 3, 'ירך אחורית'], ['calf_mach', 3, 'שוקיים']]],
+    b: ['מכונות ודגש ישבן', [['leg_press', 3, 'ירך קדמית וישבן'], ['hip_thrust', 3, 'ישבן'], ['leg_ext', 3, 'ירך קדמית, ראש ישר'], ['leg_curl', 3, 'ירך אחורית'], ['abd_mach', 2, 'ישבן צדי'], ['calf_mach', 3, 'שוקיים']]],
+    c: ['האק ועבודה על כל רגל', [['hack', 3, 'ירך קדמית וישבן'], ['db_rdl', 3, 'ירך אחורית וישבן'], ['bulg_db', 2, 'ירך קדמית וישבן'], ['seat_curl', 3, 'ירך אחורית'], ['add_mach', 2, 'ירך פנימית'], ['calf_mach', 3, 'שוקיים']]] } } };
+const RECV = { a: 'א', b: 'ב', c: 'ג' }, recName = (k, v) => RECS[k].n + ' ' + RECV[v], recId = (k, v) => `rec-${k}-${v}`;
+/* תחליף קרוב לתרגיל שלא מתאים לרמה או לפציעה */
+const RECALT = { bench: ['chest_press'], inc_bench: ['inc_press', 'chest_press'], close_bench: ['pushdown'], back_squat: ['smith_squat', 'leg_press'], rdl: ['hip_thrust'], tbar_row: ['chest_row', 'mach_row'], bulg_db: ['split_db'], db_rdl: ['hip_thrust'] };
+const recOk = id => { const x = EX[id], p = S.profile; return !(x.l && p.level < x.l) && !(x.x || '').split(' ').some(i => p.inj.includes(i)); };
+function recItems(k, v) {
+  const src = RECS[k].v[v][1], used = src.map(r => r[0]), o = [];
+  src.forEach(([id, sets, why]) => { let e = id; if (!recOk(id)) { e = [...(RECALT[id] || []), ...altsFor(id, S.profile, used, null, 'gym').filter(a => isKg(EX[a].u) && EX[a].p === EX[id].p)].find(a => recOk(a) && !used.includes(a)); if (!e) return; used.push(e); } o.push({ ...setScheme(e, o.length, S.profile, false), sets, why: e === id ? why : MUSC[EX[e].p], was: e === id ? '' : id }); });
+  return o;
+}
+const recSaved = (k, v) => S.mine.find(w => w.id === recId(k, v)), recWo = (k, v) => ({ id: recId(k, v), name: recName(k, v), items: cleanPlanItems(recItems(k, v)) });
+const recLast = n => S.logs.reduce((d, l) => l.name.startsWith(n) && l.date > d ? l.date : d, '');
+/* הבא בתור: מה שלא נעשה הכי הרבה זמן */
+const recNext = () => Object.keys(RECS).reduce((a, k) => recLast(RECS[k].n) < recLast(RECS[a].n) ? k : a), recNextV = k => Object.keys(RECV).reduce((a, v) => recLast(recName(k, v)) < recLast(recName(k, a)) ? v : a);
+const recMin = its => Math.round((its.reduce((n, i) => n + i.sets * (40 + i.rest), 0) / 60 + its.length * 1.5 + 8) / 5) * 5;
+function recTile() {
+  const nk = recNext(), k = RECS[UI.rk] ? UI.rk : nk, nv = recNextV(k);
+  return `<section class="tile"><h2>אימונים מומלצים לחדר כושר</h2><div class="chips">${Object.entries(RECS).map(([x, r]) => chip('recK', '', x, x === k, r.n)).join('')}</div>
+  <div>${Object.keys(RECV).map(v => { const its = recSaved(k, v)?.items || recItems(k, v), d = recLast(recName(k, v)); return `<button class="mrow" data-act="recOpen" data-k="${k}" data-v="${v}"><span><b>אימון ${RECV[v]}</b>${v === nv ? ' <span class="tag">הבא בתור</span>' : ''}<br><span class="sm mut">${RECS[k].v[v][0]}. ${N(its.length)} תרגילים, כ־${N(recMin(its))} דקות${d ? '. פעם אחרונה ' + fmtD(d) : ''}</span></span><span aria-hidden="true">‹</span></button>`; }).join('')}</div></section>`;
+}
+ACT.recK = d => { UI.rk = d.v; render(); };
+ACT.recOpen = d => { UI.rk = d.k; UI.rv = d.v; UI.view = 'rec'; render(1); };
+ACT.recClose = () => { UI.view = null; UI.tab = 'plan'; UI.kind = 'str'; render(1); };
+VIEWS.rec = () => {
+  const k = RECS[UI.rk] ? UI.rk : 'push', v = RECV[UI.rv] ? UI.rv : 'a', sv = recSaved(k, v), tpl = recItems(k, v), its = sv ? sv.items : tpl, inf = i => tpl.find(t => t.ex === i.ex);
+  return `<header class="top"><div><p class="sm mut">${esc(RECS[k].v[v][0])}</p><h1>${esc(recName(k, v))}</h1></div><button class="btn sm auto" data-act="recClose">חזרה</button></header>
+  <p class="mut">${N(its.length)} תרגילים, ${N(its.reduce((n, i) => n + i.sets, 0))} סטים, כ־${N(recMin(its))} דקות</p>
+  <button class="btn huge pri" data-act="recStart" ${S.active ? 'disabled' : ''}>התחל</button><button class="btn" data-act="recEdit">שנה תרגילים, חזרות ומשקל</button>
+  ${its.map(i => { const t = target(S, i, today()), f = inf(i); return `<section class="tile">${art(i.ex)}<div><b>${esc(EX[i.ex].n)}</b><br><span class="sm" style="color:#ff9a52">${f ? f.why : MUSC[EX[i.ex].p]}</span></div><p>${N(i.sets)} סטים, ${rng(t.lo, t.hi)} ${repUnit(i.ex)}${EX[i.ex].side ? ' לכל צד' : ''}${t.w ? ', ' + N(t.w) + ' ' + wUnit(i.ex) : ''}</p>${f?.was ? `<p class="sm mut">במקום ${esc(EX[f.was].n)}, לפי הרמה והמגבלות שמילאת.</p>` : ''}</section>`; }).join('')}
+  <details class="tile"><summary>למה התרגילים האלה</summary><ul class="l sm"><li>לכל שריר יש תרגילים מזוויות שונות, כדי לכסות את כל חלקיו.</li><li>לחיצה בשיפוע הגדילה את החזה העליון יותר מלחיצה שטוחה.</li><li>כפיפת ברכיים בישיבה הגדילה את הירך האחורית יותר מבשכיבה.</li><li>הרמות עקב בעמידה הגדילו את השוקיים יותר מבישיבה.</li><li>סקוואט והיפ ת׳ראסט הגדילו את הישבן במידה דומה.</li><li>מכונות ומשקולות חופשיות נותנות תוצאה דומה. לכן יש אימונים משני הסוגים.</li></ul><p class="sm mut">הבחירה הסופית והחלוקה לאימונים א, ב ו־ג הן החלטה מאמנית.</p>${[['ACSM 2026, הנחיות לאימוני כוח', 'https://acsm.org/resistance-training-guidelines-update-2026/'], ['לחיצת חזה שטוחה מול שיפוע, 2020', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7449336'], ['כפיפת ברכיים, 2021', 'https://pubmed.ncbi.nlm.nih.gov/33009197/'], ['הרמות עקב, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10753835/'], ['סקוואט מול היפ ת׳ראסט, 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10593473/']].map(([n, u]) => `<p class="sm"><a href="${u}" target="_blank" rel="noopener noreferrer" style="color:#ff9a52">${n}</a></p>`).join('')}</details>`;
+};
+ACT.recStart = () => { if (S.active) return toast('יש אימון פתוח. סיים אותו קודם.'); let w = recSaved(UI.rk, UI.rv); if (!w) { w = recWo(UI.rk, UI.rv); S.mine.unshift(w); } UI.rk = null; startStrength(w); };
+/* טיוטה שכבר נבנתה נשמרת לפני שנפתח אימון אחר בעורך */
+ACT.recEdit = () => { if (S.build?.items.length && !S.build.id) { keepBuild(); toast('הטיוטה הקודמת נשמרה באימונים שלי'); } S.build = JSON.parse(JSON.stringify(recSaved(UI.rk, UI.rv) || recWo(UI.rk, UI.rv))); UI.view = 'build'; bAdd = null; save(); render(1); };
+const strPage = () => ring('buildNew', S.build?.items.length ? 'המשך' : 'בנה', S.build?.items.length ? 'לבנות את האימון' : 'אימון משלך') + recTile();
 const mineTile = () => `${S.mine.length ? `<section class="tile"><h2>האימונים שלי</h2><div>${S.mine.map(w => `<div class="kv" style="align-items:center"><button style="flex:1;text-align:start;min-height:44px" data-act="buildEdit" data-id="${w.id}" aria-label="ערוך ${esc(w.name)}"><b>${esc(w.name)}</b><br><span class="sm mut">${N(w.items.length)} תרגילים, לחץ לעריכה</span></button><button class="btn sm pri auto" data-act="mineStart" data-id="${w.id}" ${S.active ? 'disabled' : ''}>התחל</button></div>`).join('')}</div></section>` : ''}<button class="link" style="justify-self:center" data-act="anyStart" ${S.active ? 'disabled' : ''}>התחל בלי לפרט תרגילים</button>`;
 ACT.anyStart = () => { open_('cardio', 'אימון כוח', [{ ex: 'str_any', d: false, min: null, km: null, t: { min: 45, txt: '', note: '' } }]); };
 const GROUPS = { all: 'הכול', chest: 'חזה', back: 'גב', sh: 'כתפיים', bi: 'יד קדמית', tri: 'יד אחורית', quad: 'ירך קדמית', ham: 'ירך אחורית', glute: 'ישבן', calf: 'שוקיים', core: 'בטן', cond: 'דופק' };
@@ -1455,7 +1502,7 @@ let sw = null;
 ACT.swapOpen = d => { sw = { i: +d.i, pain: null, keep: false }; swapModal(); };
 function swapModal() {
   const A = S.active, it = A.items[sw.i], y = $('.modal>div')?.scrollTop || 0;
-  const used = A.items.map(x => x.ex), list = altsFor(it.ex, S.profile, used, sw.pain, null), dn = it.sets.filter(s => s.d).length;
+  const used = A.items.map(x => x.ex), list = altsFor(it.ex, S.profile, used, sw.pain, EX[it.ex].e.split(' ').includes(S.profile.equip) ? null : 'gym'), dn = it.sets.filter(s => s.d).length;
   modal(`<h2>במקום ${esc(EX[it.ex].n)}</h2><div class="chips"><button class="chip" data-act="swPain" data-v="" aria-pressed="${!sw.pain}">המכשיר תפוס</button>${Object.entries(INJ).map(([k, n]) => `<button class="chip" data-act="swPain" data-v="${k}" aria-pressed="${sw.pain === k}">כואב: ${n}</button>`).join('')}</div>
   ${sw.pain ? '<p class="sm" style="color:#ffb988">כאב חד, נפיחות או כאב מקרין: עצור את האימון. מוצגים רק תרגילים שפחות מעמיסים על האזור.</p>' : ''}${dn ? `<p class="sm mut">${dn === 1 ? 'הסט שכבר עשית נשמר' : N(dn) + ' הסטים שכבר עשית נשמרים'}. החדש ממלא את השאר.</p>` : ''}
   ${list.map(id => `<button class="opt" data-act="swapDo" data-ex="${id}">${art(id)}<span><b>${esc(EX[id].n)}</b><br><span class="sm mut">${MUSC[EX[id].p]}</span></span></button>`).join('') || '<p>אין חלופה מתאימה לציוד ולמגבלות שלך. דלג על התרגיל וסיים את השאר.</p>'}

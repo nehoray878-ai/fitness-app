@@ -98,7 +98,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 .sq2{text-align:start;align-content:start}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:start;padding:13px 0;border-top:1px solid var(--line);min-height:62px}.mrow:first-child{border-top:0}
 .kv.wrow{width:100%;text-align:start;align-items:center;min-height:56px}.wrow>span:first-child{flex:1.6}.wrow>span:nth-child(2){flex:1;text-align:center}
-.bi{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.mini{display:grid;grid-template-columns:42px 52px 42px;align-items:center;text-align:center}.mini button,.x{height:44px;border-radius:12px;background:var(--tile2);font-size:22px;line-height:1}.x{background:none;color:var(--mut)}.mini small{font-size:12px;color:var(--mut)}
+.bi{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.x{height:44px;width:40px;flex:none;border-radius:12px;font-size:22px;line-height:1;color:var(--mut)}.bfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.bf{display:grid;gap:5px;text-align:center}.bf input{text-align:center;font-size:22px;font-weight:600;padding:8px 2px;height:48px}.bf input::placeholder{color:var(--mut);font-weight:400}.bf>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}.bf button{height:42px;border-radius:12px;background:var(--tile2);font-size:22px;line-height:1}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}.chips.scroll .chip{flex:none}
 .opt:has(.tick){grid-template-columns:84px minmax(0,1fr) 32px;background:var(--tile)}.opt[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--or)}
 .tile.day{box-shadow:inset 0 0 0 2px var(--or),0 0 22px #ff7a1f2e;padding:20px;gap:16px}
@@ -117,7 +117,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = 'a3bef490dc29';
+const VERSION = 'ba14829d755f';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -242,6 +242,64 @@ const EX = {
   mtn_climb: { n: 'מטפס הרים', p: 'cond', u: 'sec', e: 'gym home bw', x: 'shoulder', rr: [15, 40], c: 'עמדת שכיבת סמיכה, ברך לחזה לסירוגין, אגן נמוך.' },
   burpee: { n: 'ברפי', p: 'cond', u: 'bw', e: 'gym home bw', l: 2, x: 'knee shoulder back ankle', rr: [5, 10], c: 'ירידה, רגליים לאחור, חזרה וקפיצה. קצב שאפשר להחזיק.' },
 
+  /* חדר כושר. q: סוג הציוד, m: שרירים כשהם שונים מברירת המחדל של הקבוצה */
+  inc_bench: { n: 'לחיצת חזה בשיפוע עליון, מוט', p: 'hpush', u: 'kg', q: 'bar', e: 'gym', l: 2, x: 'shoulder', b: ['bench', 0.8], c: 'ספסל בשיפוע של כ־30 מעלות, מוט לחזה העליון, שכמות נעוצות.' },
+  inc_db: { n: 'לחיצת חזה בשיפוע עליון, דמבלים', p: 'hpush', u: 'db', q: 'db', e: 'gym', x: 'shoulder', b: ['bench', 0.3], c: 'שיפוע של כ־30 מעלות, הורדה מבוקרת לצד החזה העליון.' },
+  inc_press: { n: 'לחיצת חזה עליון במכונה', p: 'hpush', u: 'kg', q: 'mach', e: 'gym', c: 'כוון את הכיסא כך שהידיות בגובה החזה העליון. שכמות על המשענת.' },
+  pec_deck: { n: 'פרפר במכונה', p: 'fly', u: 'kg', q: 'mach', e: 'gym', x: 'shoulder', c: 'מרפקים מעט כפופים, סגירה איטית, עצור שנייה כשהידיים נפגשות.' },
+  cable_fly: { n: 'קרוס אובר בכבלים', p: 'fly', u: 'kg', q: 'cable', e: 'gym', x: 'shoulder', c: 'צעד קדימה, חיבוק רחב, הידיים נפגשות מול החזה.' },
+  db_fly: { n: 'פרפר עם דמבלים בשכיבה', p: 'fly', u: 'db', q: 'db', e: 'gym', x: 'shoulder', c: 'מרפקים מעט כפופים וקבועים, רד רק עד מתיחה נוחה בחזה.' },
+  pulldown_close: { n: 'פולי עליון באחיזה צרה', p: 'vpull', u: 'kg', q: 'cable', e: 'gym', c: 'משוך לחזה העליון, מרפקים קרובים לגוף, בלי תנופה.' },
+  mach_row: { n: 'חתירה במכונה עם תמיכת חזה', p: 'hpull', u: 'kg', q: 'mach', e: 'gym', b: ['row', 0.85], c: 'חזה צמוד למשענת, משוך עם המרפקים לאחור, עצור שנייה.' },
+  tbar_row: { n: 'חתירת טי־בר', p: 'hpull', u: 'kg', q: 'bar', e: 'gym', l: 2, x: 'back', b: ['row', 0.9], c: 'גב ישר ויציב, משוך לבטן העליונה, הורדה איטית.' },
+  chest_row: { n: 'חתירה עם דמבלים על ספסל משופע', p: 'hpull', u: 'db', q: 'db', e: 'gym', b: ['row', 0.36], c: 'חזה על הספסל, מרפקים לכיסים, בלי להרים את הגו.' },
+  straight_pull: { n: 'פולי בידיים ישרות', p: 'vpull', u: 'kg', q: 'cable', e: 'gym', x: 'shoulder', c: 'ידיים כמעט ישרות, מהגובה אל הירכיים, הגו לא זז.' },
+  pullover: { n: 'פולאובר עם דמבל', p: 'vpull', u: 'one', q: 'db', e: 'gym', x: 'shoulder', c: 'צלעות למטה, רד מאחורי הראש רק עד מתיחה נוחה.' },
+  back_ext: { n: 'פשיטת גו על מתקן', p: 'hinge', u: 'bw', q: 'mach', e: 'gym', x: 'back', m: 'back glute', rr: [10, 15], c: 'הכרית מתחת לאגן, עלייה עד קו ישר, בלי להקשית לאחור.' },
+  shrug_db: { n: 'משיכת כתפיים עם דמבלים', p: 'trap', u: 'db', q: 'db', e: 'gym home', g: 'db', c: 'כתפיים ישר למעלה לאוזניים, עצור שנייה, בלי סיבוב.' },
+  shrug_bar: { n: 'משיכת כתפיים עם מוט', p: 'trap', u: 'kg', q: 'bar', e: 'gym', c: 'ידיים ישרות, הכתפיים עולות ישר למעלה ויורדות לאט.' },
+  mach_press: { n: 'לחיצת כתפיים במכונה', p: 'vpush', u: 'kg', q: 'mach', e: 'gym', x: 'shoulder', c: 'ידיות בגובה הכתפיים, גב צמוד למשענת, בלי לנעול בכוח.' },
+  arnold: { n: 'לחיצת ארנולד', p: 'vpush', u: 'db', q: 'db', e: 'gym home', g: 'db', x: 'shoulder', b: ['ohp', 0.35], c: 'מתחיל עם כפות ידיים אליך, מסובב החוצה תוך כדי הלחיצה.' },
+  front_raise: { n: 'הרמה קדמית עם דמבלים', p: 'delt', u: 'db', q: 'db', e: 'gym home', g: 'db', x: 'shoulder', c: 'עד גובה הכתף, בלי תנופה, הורדה איטית.' },
+  mach_lateral: { n: 'הרחקת כתף לצד במכונה', p: 'delt', u: 'kg', q: 'mach', e: 'gym', x: 'shoulder', c: 'דחוף מהמרפקים עד גובה הכתף, כתפיים רחוקות מהאוזניים.' },
+  cable_lateral: { n: 'הרחקת כתף לצד בכבל', p: 'delt', u: 'one', q: 'cable', e: 'gym', side: 1, x: 'shoulder', c: 'הכבל נמוך בצד הנגדי, מרפק מעט כפוף, עד גובה הכתף.' },
+  rev_deck: { n: 'פרפר הפוך במכונה', p: 'rear', u: 'kg', q: 'mach', e: 'gym', c: 'חזה על המשענת, פתח לאחור עם המרפקים, בלי להרים כתפיים.' },
+  rear_fly: { n: 'הרחקה אחורית עם דמבלים בהטיה', p: 'rear', u: 'db', q: 'db', e: 'gym home', g: 'db', x: 'back', c: 'גו מוטה וגב ישר, פתח לצדדים עד גובה הכתפיים.' },
+  bb_curl: { n: 'כפיפת מרפקים במוט', p: 'bi', u: 'kg', q: 'bar', e: 'gym', x: 'elbow', c: 'מרפקים צמודים לגוף, בלי להתנדנד, הורדה של 2 שניות.' },
+  hammer: { n: 'כפיפת פטישים', p: 'bi', u: 'db', q: 'db', e: 'gym home', g: 'db', x: 'elbow', c: 'אגודלים למעלה לאורך כל התנועה, מרפקים קבועים.' },
+  cable_curl: { n: 'כפיפת מרפקים בכבל', p: 'bi', u: 'kg', q: 'cable', e: 'gym', x: 'elbow', c: 'הכבל נמוך, מרפקים קבועים, שמור על מתח גם למטה.' },
+  preacher: { n: 'כפיפת מרפקים על כיסא כומר', p: 'bi', u: 'kg', q: 'mach', e: 'gym', x: 'elbow', c: 'הזרוע שוכבת על הכרית, רד כמעט עד יישור ובשליטה.' },
+  inc_curl: { n: 'כפיפת מרפקים על ספסל משופע', p: 'bi', u: 'db', q: 'db', e: 'gym', x: 'elbow shoulder', c: 'הזרועות תלויות לאחור, המרפקים לא נעים קדימה.' },
+  conc_curl: { n: 'כפיפת ריכוז', p: 'bi', u: 'one', q: 'db', e: 'gym home', side: 1, g: 'db', x: 'elbow', c: 'מרפק נשען על הירך הפנימית, עלייה איטית עד כיווץ מלא.' },
+  rope_ext: { n: 'פשיטת מרפקים בכבל מעל הראש', p: 'tri', u: 'kg', q: 'cable', e: 'gym', x: 'elbow shoulder', c: 'גב לכבל, מרפקים ליד הראש, יישור מלא קדימה.' },
+  skull: { n: 'פשיטת מרפקים בשכיבה עם מוט', p: 'tri', u: 'kg', q: 'bar', e: 'gym', x: 'elbow', c: 'זרועות קבועות, המוט יורד לאט אל מעל המצח.' },
+  oh_db: { n: 'פשיטת מרפקים מעל הראש עם דמבל', p: 'tri', u: 'one', q: 'db', e: 'gym home', g: 'db', x: 'elbow shoulder', c: 'שתי ידיים על דמבל אחד, מרפקים קרובים לראש.' },
+  kickback: { n: 'פשיטת מרפק לאחור עם דמבלים', p: 'tri', u: 'db', q: 'db', e: 'gym home', g: 'db', x: 'elbow', c: 'גו מוטה, הזרוע צמודה לגוף, רק האמה זזה.' },
+  close_bench: { n: 'לחיצת חזה באחיזה צרה', p: 'tri', u: 'kg', q: 'bar', e: 'gym', l: 2, x: 'shoulder elbow', b: ['bench', 0.85], c: 'אחיזה ברוחב הכתפיים, מרפקים קרובים לגוף.' },
+  leg_ext: { n: 'פשיטת ברכיים במכונה', p: 'quad', u: 'kg', q: 'mach', e: 'gym', x: 'knee', c: 'הברך מול ציר המכונה, עצור שנייה למעלה, הורדה איטית.' },
+  hack: { n: 'האק סקוואט במכונה', p: 'squat', u: 'kg', q: 'mach', e: 'gym', low: 1, x: 'knee', c: 'גב צמוד למשענת, רד עד הטווח שבו העקבים והאגן נשארים במקום.' },
+  front_squat: { n: 'סקוואט קדמי', p: 'squat', u: 'kg', q: 'bar', e: 'gym', low: 1, l: 2, x: 'knee back', b: ['squat', 0.8], c: 'המוט על הכתפיים הקדמיות, מרפקים גבוהים, גו זקוף.' },
+  smith_squat: { n: 'סקוואט בסמית׳', p: 'squat', u: 'kg', q: 'mach', e: 'gym', low: 1, x: 'knee', c: 'כפות רגליים מעט לפני המוט, ירידה מבוקרת, ברכיים לכיוון הבהונות.' },
+  db_lunge: { n: 'מכרעים בהליכה עם דמבלים', p: 'lunge', u: 'db', q: 'db', e: 'gym home', low: 1, side: 1, g: 'db', x: 'knee', c: 'צעד ארוך, גו זקוף, דמבלים לצד הגוף.' },
+  bulg_db: { n: 'סקוואט בולגרי עם דמבלים', p: 'lunge', u: 'db', q: 'db', e: 'gym home', low: 1, side: 1, g: 'db', l: 2, x: 'knee', c: 'רגל אחורית על ספסל, ירידה ישרה, דחיפה מהעקב הקדמי.' },
+  db_step: { n: 'עלייה על ספסל עם דמבלים', p: 'lunge', u: 'db', q: 'db', e: 'gym home', low: 1, side: 1, g: 'db', x: 'knee', c: 'כל כף הרגל על הספסל, עלה בלי לדחוף מהרגל התחתונה.' },
+  sumo_dead: { n: 'דדליפט סומו', p: 'hinge', u: 'kg', q: 'bar', e: 'gym', low: 1, l: 2, x: 'back', b: ['dead', 1], c: 'עמידה רחבה, בהונות החוצה, גו זקוף יותר, מוט צמוד לגוף.' },
+  seat_curl: { n: 'כפיפת ברכיים בישיבה במכונה', p: 'ham', u: 'kg', q: 'mach', e: 'gym', low: 1, c: 'גב צמוד למשענת, כפוף עד הסוף, חזרה איטית של 3 שניות.' },
+  pull_through: { n: 'משיכת כבל בין הרגליים', p: 'hinge', u: 'kg', q: 'cable', e: 'gym', x: 'back', m: 'glute ham', c: 'גב לכבל, אגן לאחור, ואז דחיפת אגן קדימה וכיווץ ישבן.' },
+  kb_swing: { n: 'הנפות קטלבל', p: 'hinge', u: 'one', q: 'db', e: 'gym', l: 2, x: 'back', m: 'glute ham', rr: [12, 20], c: 'התנופה מהאגן ולא מהידיים, הקטלבל עולה עד גובה החזה.' },
+  glute_kick: { n: 'בעיטה לאחור בכבל', p: 'glute', u: 'one', q: 'cable', e: 'gym', side: 1, c: 'הגו יציב, הרגל לאחור מהישבן, בלי להקשית את הגב.' },
+  abd_mach: { n: 'הרחקת ירכיים במכונה', p: 'glute', u: 'kg', q: 'mach', e: 'gym', c: 'פתח לצדדים, עצור שנייה, חזור לאט.' },
+  add_mach: { n: 'קירוב ירכיים במכונה', p: 'adduct', u: 'kg', q: 'mach', e: 'gym', c: 'סגור לאט, אל תיתן למשקל למשוך אותך בפתיחה.' },
+  calf_mach: { n: 'הרמות עקב בעמידה במכונה', p: 'calf', u: 'kg', q: 'mach', e: 'gym', x: 'ankle', rr: [10, 15], c: 'טווח מלא, עצור שנייה למעלה ושנייה במתיחה למטה.' },
+  calf_seat: { n: 'הרמות עקב בישיבה במכונה', p: 'calf', u: 'kg', q: 'mach', e: 'gym', x: 'ankle', rr: [12, 20], c: 'כרית על הירכיים, עלייה מלאה, ירידה איטית.' },
+  cable_crunch: { n: 'כפיפות בטן בכבל', p: 'core', u: 'kg', q: 'cable', e: 'gym', x: 'back', rr: [10, 15], c: 'על הברכיים, גלגל את הצלעות לאגן. האגן לא זז.' },
+  mach_crunch: { n: 'כפיפות בטן במכונה', p: 'core', u: 'kg', q: 'mach', e: 'gym', x: 'back', rr: [10, 15], c: 'התנועה מהבטן ולא מהידיים, חזרה איטית.' },
+  woodchop: { n: 'חטיבת עץ בכבל', p: 'core', u: 'kg', q: 'cable', e: 'gym', side: 1, x: 'back', rr: [10, 15], c: 'משוך באלכסון מלמעלה למטה, הסיבוב מהגו, ידיים ארוכות.' },
+  ab_wheel: { n: 'גלגל בטן', p: 'core', u: 'bw', q: 'bw', e: 'gym home', l: 2, x: 'back shoulder', rr: [5, 12], c: 'צלעות למטה, התגלגל רק עד שהגב התחתון נשאר ישר.' },
+  knee_tower: { n: 'הרמות ברכיים על מתקן', p: 'core', u: 'bw', q: 'mach', e: 'gym', rr: [8, 15], c: 'גב צמוד למשענת, ברכיים לחזה, ירידה איטית בלי תנופה.' },
+  rower: { n: 'מכונת חתירה', p: 'cond', u: 'sec', q: 'mach', e: 'gym', x: 'back', rr: [60, 180], c: 'קודם רגליים, אחר כך גו וידיים. בחזרה הסדר הפוך.' },
+  stairs: { n: 'מכונת מדרגות', p: 'cond', u: 'sec', q: 'mach', e: 'gym', x: 'knee', rr: [60, 180], c: 'גו זקוף, כל כף הרגל על המדרגה, בלי להישען על הידיות.' },
+
   run_step: { n: 'ריצה לפי התוכנית', p: 'cardio', u: 'cardio' },
   cardio_int: { n: 'אינטרוולים', p: 'cardio', u: 'cardio' },
   cardio_easy: { n: 'אירובי קל', p: 'cardio', u: 'cardio' },
@@ -253,15 +311,16 @@ const repUnit = ex => (EX[ex].u === 'sec' || EX[ex].sec) ? 'שנ׳' : 'חזרו�
 const wUnit = ex => EX[ex].u === 'db' ? 'ק״ג לכל יד' : 'ק״ג';
 
 const ORDER = {
-  squat: ['back_squat', 'leg_press', 'goblet', 'tempo_squat', 'bw_squat', 'box_squat', 'sumo_squat', 'wall_sit', 'jump_squat'],
-  hinge: ['deadlift', 'rdl', 'db_rdl', 'hip_thrust', 'sl_bridge', 'bridge', 'bridge_march', 'sl_rdl', 'good_morning'],
-  hpush: ['bench', 'db_bench', 'chest_press', 'floor_press', 'PUSH', 'pushup', 'pushup_inc', 'pushup_knee', 'pushup_wide', 'dips'],
-  vpush: ['db_press', 'ohp', 'pike'],
-  hpull: ['cable_row', 'db_row', 'bb_row', 'inv_row', 'band_row', 'superman'],
-  vpull: ['pullup', 'pulldown', 'neg_pullup', 'chinup', 'band_pull', 'prone_w', 'dead_hang'],
-  lunge: ['split_db', 'split_bw', 'rev_lunge', 'walk_lunge', 'side_lunge', 'step_up', 'bulgarian'], ham: ['leg_curl'], calf: ['calf', 'calf_sl'], delt: ['lateral'],
-  rear: ['face_pull', 'band_apart', 'snow_angel'], bi: ['curl'], tri: ['pushdown', 'db_tri', 'chair_dip', 'pushup_diam'],
-  core: ['plank', 'side_plank', 'deadbug', 'bird_dog', 'crunch', 'rev_crunch', 'leg_raise', 'bicycle', 'twist', 'plank_tap', 'hollow', 'hang_knee'], carry: ['carry'], push: ['PUSH', 'pushup', 'pushup_inc'], cond: ['march', 'jacks', 'high_knees', 'mtn_climb', 'burpee']
+  squat: ['back_squat', 'leg_press', 'goblet', 'tempo_squat', 'bw_squat', 'box_squat', 'sumo_squat', 'wall_sit', 'jump_squat', 'hack', 'front_squat', 'smith_squat'],
+  hinge: ['deadlift', 'rdl', 'db_rdl', 'hip_thrust', 'sl_bridge', 'bridge', 'bridge_march', 'sl_rdl', 'good_morning', 'back_ext', 'sumo_dead', 'pull_through', 'kb_swing'],
+  hpush: ['bench', 'db_bench', 'chest_press', 'floor_press', 'PUSH', 'pushup', 'pushup_inc', 'pushup_knee', 'pushup_wide', 'dips', 'inc_bench', 'inc_db', 'inc_press'],
+  vpush: ['db_press', 'ohp', 'pike', 'mach_press', 'arnold'],
+  hpull: ['cable_row', 'db_row', 'bb_row', 'inv_row', 'band_row', 'superman', 'mach_row', 'tbar_row', 'chest_row'],
+  vpull: ['pullup', 'pulldown', 'neg_pullup', 'chinup', 'band_pull', 'prone_w', 'dead_hang', 'pulldown_close', 'straight_pull', 'pullover'],
+  lunge: ['split_db', 'split_bw', 'rev_lunge', 'walk_lunge', 'side_lunge', 'step_up', 'bulgarian', 'db_lunge', 'bulg_db', 'db_step'], ham: ['leg_curl', 'seat_curl'], calf: ['calf', 'calf_sl', 'calf_mach', 'calf_seat'], delt: ['lateral', 'front_raise', 'mach_lateral', 'cable_lateral'],
+  rear: ['face_pull', 'band_apart', 'snow_angel', 'rev_deck', 'rear_fly'], bi: ['curl', 'bb_curl', 'hammer', 'cable_curl', 'preacher', 'inc_curl', 'conc_curl'], tri: ['pushdown', 'db_tri', 'chair_dip', 'pushup_diam', 'rope_ext', 'skull', 'oh_db', 'kickback', 'close_bench'],
+  core: ['plank', 'side_plank', 'deadbug', 'bird_dog', 'crunch', 'rev_crunch', 'leg_raise', 'bicycle', 'twist', 'plank_tap', 'hollow', 'hang_knee', 'cable_crunch', 'mach_crunch', 'woodchop', 'ab_wheel', 'knee_tower'], carry: ['carry'], push: ['PUSH', 'pushup', 'pushup_inc'], cond: ['march', 'jacks', 'high_knees', 'mtn_climb', 'burpee', 'rower', 'stairs'],
+  fly: ['pec_deck', 'cable_fly', 'db_fly'], trap: ['shrug_db', 'shrug_bar'], quad: ['leg_ext'], glute: ['glute_kick', 'abd_mach'], adduct: ['add_mach']
 };
 const bmi = (w, h) => w / Math.pow(h / 100, 2);
 
@@ -282,7 +341,7 @@ function candidates(pat, p, eq) {
 }
 
 function setScheme(id, pos, p, short) {
-  const x = EX[id], beg = p.level < 2, main = pos < 2 && isKg(x.u) && !x.sec, iso_ = ['delt', 'rear', 'bi', 'tri', 'calf'].includes(x.p);
+  const x = EX[id], beg = p.level < 2, iso_ = ['delt', 'rear', 'bi', 'tri', 'calf', 'fly', 'quad', 'glute', 'adduct', 'trap'].includes(x.p), main = pos < 2 && isKg(x.u) && !x.sec && !iso_ && x.p !== 'core';
   let sets = 3, lo, hi, rest;
   if (main) {
     [sets, lo, hi] = beg ? [3, 8, 10] : { muscle: [4, 6, 10], fat: [3, 6, 8], mix: [4, 6, 8] }[p.goal];
@@ -303,11 +362,11 @@ function cardioMode(p) {
   return 'run';
 }
 /* חלופות לתרגיל: אותה קבוצת שריר, לפי הציוד והפציעות. pain = אזור שכואב עכשיו */
-const ALT = { squat: ['squat', 'lunge'], lunge: ['lunge', 'squat'], hinge: ['hinge', 'ham'], ham: ['ham', 'hinge'], hpush: ['hpush', 'push'], vpush: ['vpush', 'delt'], delt: ['delt', 'vpush', 'rear'], hpull: ['hpull', 'vpull'], vpull: ['vpull', 'hpull'], rear: ['rear', 'hpull'], bi: ['bi', 'vpull', 'hpull'], tri: ['tri', 'hpush', 'push'], core: ['core'], calf: ['calf'], carry: ['carry', 'core'], cond: ['cond'] };
+const ALT = { squat: ['squat', 'lunge'], lunge: ['lunge', 'squat'], hinge: ['hinge', 'ham'], ham: ['ham', 'hinge'], hpush: ['hpush', 'push'], vpush: ['vpush', 'delt'], delt: ['delt', 'vpush', 'rear'], hpull: ['hpull', 'vpull'], vpull: ['vpull', 'hpull'], rear: ['rear', 'hpull'], bi: ['bi', 'vpull', 'hpull'], tri: ['tri', 'hpush', 'push'], core: ['core'], calf: ['calf'], carry: ['carry', 'core'], cond: ['cond'], fly: ['fly', 'hpush'], quad: ['quad', 'squat', 'lunge'], glute: ['glute', 'hinge'], adduct: ['adduct', 'lunge'], trap: ['trap', 'hpull'] };
 function altsFor(ex, p, used, pain, eq) {
   const q = pain ? { ...p, inj: [...(p.inj || []), pain] } : p, o = [];
   for (const pat of ALT[EX[ex].p] || []) for (const e of [...new Set([eq || p.equip, 'bw'])]) for (const id of candidates(pat, q, e)) if (id !== ex && !used.includes(id) && !o.includes(id)) o.push(id);
-  return o.slice(0, 7);
+  return o.slice(0, 12);
 }
 const WARM = {
   strength: ['5 דקות דופק עולה: הליכה מהירה, חתירה או קפיצות קלות', 'סיבובי ירכיים וכתפיים, 10 לכל צד', '10 סקוואטים איטיים ו־10 שכיבות סמיכה קלות', 'בתרגיל הראשון עם משקל: 2 סטים קלים, 50% ואז 75% ממשקל העבודה'],
@@ -341,7 +400,7 @@ function cleanProfile(p) {
   for (const k in LIFTS) { const l = obj(obj(p.lifts)[k]); if (num(l.w, 1, 600) && num(l.r, 1, 30)) q.lifts[k] = { w: l.w, r: l.r }; }
   return q;
 }
-const cleanPlanItems = a => (Array.isArray(a) ? a : []).slice(0, 20).map(i => { i = obj(i); return Object.hasOwn(EX, i.ex) && EX[i.ex].u !== 'cardio' && num(i.sets, 1, 10) && num(i.lo, 1, 600) && num(i.hi, 1, 600) && num(i.rest, 0, 600) ? { ex: i.ex, sets: Math.round(i.sets), lo: i.lo, hi: i.hi, rest: i.rest } : null; }).filter((x, k, l) => x && l.findIndex(y => y && y.ex === x.ex) === k);
+const cleanPlanItems = a => (Array.isArray(a) ? a : []).slice(0, 20).map(i => { i = obj(i); return Object.hasOwn(EX, i.ex) && EX[i.ex].u !== 'cardio' && num(i.sets, 1, 10) && num(i.lo, 1, 600) && num(i.hi, 1, 600) && num(i.rest, 0, 600) ? { ex: i.ex, sets: Math.round(i.sets), lo: i.lo, hi: i.hi, rest: i.rest, ...(num(i.r, 1, 600) ? { r: Math.round(i.r) } : {}), ...(isKg(EX[i.ex].u) && num(i.w, .25, 1000) ? { w: i.w } : {}) } : null; }).filter((x, k, l) => x && l.findIndex(y => y && y.ex === x.ex) === k);
 const cleanEvents = a => (Array.isArray(a) ? a : []).filter(e => num(obj(e).t, 1e12, 1e14) && ['s', 'e'].includes(e.k)).map(e => ({ t: e.t, k: e.k })).sort((x, y) => x.t - y.t).slice(-400);
 function cleanItem(it) {
   it = obj(it); if (!Object.hasOwn(EX, it.ex)) return null;
@@ -352,7 +411,7 @@ function cleanItem(it) {
     return c;
   }
   const sets = (Array.isArray(it.sets) ? it.sets : []).slice(0, 20).map(s => { s = obj(s); return { w: num(s.w, 0, 1000) ? s.w : null, r: num(s.r, 0, 2000) ? s.r : null, d: !!s.d }; });
-  return { ex: it.ex, sets };
+  const g = obj(it.g); return { ex: it.ex, sets, ...(num(g.n, 1, 20) && num(g.r, 1, 2000) ? { g: { n: g.n, r: g.r, w: num(g.w, .25, 1000) ? g.w : null } } : {}) };
 }
 const cleanMap = (m, kOk, vFn) => { const o = {}; for (const [k, v] of Object.entries(obj(m))) if (kOk(k)) { const q = vFn(v); if (q != null) o[k] = q; } return o; };
 /* כל מה שנטען או מיובא עובר כאן. מחזיר null אם זה לא קובץ של האפליקציה */
@@ -432,9 +491,11 @@ function exLogs(S, ex, before) {
 function prevShown(S, ex, date) {
   const a = exLogs(S, ex, date), l = a[a.length - 1]; return l ? { ...l, label: 'פעם קודמת, ' + fmtD(l.date) } : null;
 }
+/* g = יעד האימון: n סטים, r חזרות, w משקל */
+const metGoal = (sets, g) => sets.length >= g.n && sets.every(s => s.r >= g.r && (!g.w || (s.w || 0) >= g.w));
 function target(S, it, date) {
   const x = EX[it.ex], p = S.profile, rv = easy(p) ? 3 : 2, rvt = easy(p) ? '3 עד 4' : '2 עד 3', kg = isKg(x.u), a = exLogs(S, it.ex, date), work = a.filter(l => !l.dl);
-  let { sets, lo, hi } = it, w = null, msg = '';
+  let { sets, lo, hi } = it, w = null, msg = ''; if (it.r) lo = hi = it.r;
   const last = work[work.length - 1] || a[a.length - 1];
   if (!last) {
     const b = x.b && p.lifts && p.lifts[x.b[0]];
@@ -456,6 +517,10 @@ function target(S, it, date) {
     else if (full && minR >= hi) { const st = x.u === 'sec' ? 5 : 1; lo = minR + st; hi = minR + 3 * st; msg = 'עברת את הטווח. יעד חדש: ' + lo + ' עד ' + hi + '.'; }
     else msg = x.u === 'sec' ? 'הוסף 5 שניות לסט.' : 'הוסף חזרה אחת לפחות בסט אחד.';
   }
+  /* יעד שהמשתמש קבע בבנייה גובר על ההצעה האוטומטית */
+  if (it.r) lo = hi = it.r;
+  if (kg && it.w) { w = it.w; msg = last && diffD(last.date, date) > 14 ? 'המשקל שקבעת. אחרי הפסקה עדיף להתחיל 10% פחות.' : last && metGoal(last.sets, { n: sets, r: lo, w }) ? 'עמדת ביעד הזה בפעם הקודמת. אפשר לעלות במשקל.' : 'היעד שקבעת לאימון.'; }
+  else if (!kg && it.r) msg = last && metGoal(last.sets, { n: sets, r: lo }) ? 'עמדת ביעד הזה בפעם הקודמת. אפשר להעלות.' : 'היעד שקבעת לאימון.';
   return { sets, lo, hi, w, rest: it.rest, msg };
 }
 /* שיאים: 1RM משוער לתרגילי משקל, מקסימום חזרות/שניות לשאר, קצב לריצות של 3 ק"מ ומעלה */
@@ -667,7 +732,7 @@ const ART = {
   bridge_march: { a: { at: ['S', 30, 93], t: 155, h: 180, th: -14, sh: 88, f: 0, ua: 5, fa: 5 }, b: { at: ['S', 30, 93], t: 155, h: 180, th: -14, sh: 88, f: 0, ua: 5, fa: 5, far: { th: -100, sh: -10, f: -90 } } },
   calf_sl: { a: { ...ST, at: ['A', 60, 91], f: -20, ua: 20, fa: 0, far: { th: 80, sh: 150 } }, b: { ...ST, at: ['A', 62, 81], f: 55, ua: 20, fa: 0, far: { th: 80, sh: 150 } }, p: [['r', 65, 90, 14, 9], ['r', 96, 20, 5, 79]] },
   march: { a: { ...ST, th: 5, sh: 95, ua: 110, fa: 40, far: { th: 90, sh: 90, ua: 60, fa: -30 } }, b: { ...ST, far: { th: 5, sh: 95, ua: 110, fa: 40 }, ua: 60, fa: -30 } },
-  jacks: { front: 1, a: { ua: 82, fa: 86 }, b: { ua: -50, fa: -65 } },
+  jacks: { front: 1, a: { ua: 82, fa: 86 }, b: { ua: -50, fa: -65, lg: 9 } },
   hang_knee: { a: { at: ['S', 60, 34], t: -90, th: 90, sh: 92, ua: -90, fa: -90 }, b: { at: ['S', 60, 34], t: -90, th: -8, sh: 92, ua: -90, fa: -90 }, p: [['o', 60, 0]], no: 1 },
   dead_hang: { a: { at: ['S', 60, 34], t: -90, th: 90, sh: 92, ua: -90, fa: -90 }, p: [['o', 60, 0]], no: 1 },
   leg_raise: { a: { ...FLR, th: -4, sh: -4, f: -80, ua: 5, fa: 5 }, b: { ...FLR, th: -85, sh: -85, f: 190, ua: 5, fa: 5 } },
@@ -681,8 +746,58 @@ const ART = {
 Object.assign(ART, { sumo_squat: ART.bw_squat, high_knees: ART.run, pushup_wide: ART.pushup, pushup_diam: ART.pushup, chinup: ART.pullup, crunch: { a: { ...FLR, ua: -120, fa: 170 }, b: { at: ['P', 64, 93], t: 200, th: -50, sh: 75, f: 0, ua: -100, fa: 170 } } });
 ART.bicycle = { a: { at: ['P', 64, 93], t: 200, th: -120, sh: -5, f: -90, ua: -100, fa: 170, far: { th: -15, sh: -15, f: -90 } }, b: { at: ['P', 64, 93], t: 200, th: -15, sh: -15, f: -90, ua: -100, fa: 170, far: { th: -120, sh: -5, f: -90 } } };
 { const pu = ART.pushup.a, high = { ...pu }; ART.plank_tap = { a: high, b: { ...high, far: { ua: 60, fa: 190 } } }; ART.mtn_climb = { a: { ...high, far: { th: 60, sh: 150, f: 60 } }, b: high }; ART.burpee = { a: high, b: ART.jump_squat.b }; }
-const HOT = { squat: ['th'], lunge: ['th'], hinge: ['th'], ham: ['th'], hpush: ['ua'], vpush: ['ua'], hpull: ['t'], vpull: ['t'], core: ['t'], calf: ['sh'], delt: ['ua'], rear: ['t'], bi: ['ua'], tri: ['ua'], carry: ['fa'], cond: ['th', 'sh'], cardio: ['th', 'sh'] };
-const MUSC = { squat: 'ירך קדמית וישבן', lunge: 'ירך וישבן', hinge: 'ישבן וירך אחורית', ham: 'ירך אחורית', hpush: 'חזה, כתף קדמית ויד אחורית', vpush: 'כתפיים ויד אחורית', hpull: 'גב אמצעי ויד קדמית', vpull: 'רחב גבי ויד קדמית', core: 'ליבה', calf: 'שוקיים', delt: 'כתף צידית', rear: 'כתף אחורית ושכמות', bi: 'יד קדמית', tri: 'יד אחורית', carry: 'אחיזה, ליבה וכתפיים', cond: 'דופק וכל הגוף', cardio: 'לב־ריאה' };
+/* --- חדר כושר --- */
+{ const INC = { at: ['P', 56, 72], t: -140, th: 5, sh: 85 }, INCB = [['r', 50, 78, 24, 5, 62], ['l', 54, 80, 24, 55], ['l', 38, 68, 38, 98]], MS = [SEAT, ['l', 36, 28, 38, 76]], up = { ua: -88, fa: -90 };
+  const FSIT = { sit: 1 }, OPEN = { ua: -4, fa: -8 }, SHUT = { ua: 8, fa: 176, l: { ua: .55 } }, KN = { th: 90, sh: 180, f: 180 };
+  Object.assign(ART, {
+    side_lunge: { front: 1, a: { ua: 82, fa: 86, fl: [[[48, 73], [44, 96]], [[72, 73], [76, 96]]] }, b: { ua: 60, fa: 120, dx: 18, dy: 18, fl: [[[49, 82], [26, 96]], [[98, 76], [92, 96]]] } },
+    inc_bench: { a: { ...INC, ua: -72, fa: -76 }, b: { ...INC, ua: 55, fa: -78, l: { ua: .55 } }, w: 'bar', p: INCB }, inc_db: { a: { ...INC, ua: -72, fa: -76 }, b: { ...INC, ua: 55, fa: -78, l: { ua: .6 } }, w: 'db', p: INCB },
+    inc_press: { a: { ...SIT, ua: 110, fa: -30 }, b: { ...SIT, ua: -32, fa: -32 }, p: MS, grip: 1 },
+    pec_deck: { front: 1, a: { ...FSIT, ...OPEN }, b: { ...FSIT, ...SHUT }, w: 'pad', p: [['r', 52, 4, 16, 56], ['r', 42, 60, 36, 6, 60]] }, rev_deck: { front: 1, a: { ...FSIT, ...SHUT }, b: { ...FSIT, ...OPEN }, w: 'pad', p: [['r', 42, 60, 36, 6, 60]] },
+    cable_fly: { front: 1, a: { ua: -18, fa: -26 }, b: { ua: 62, fa: 140, l: { ua: .8 } }, cc: [[6, -6], [114, -6]], w: 'pad' },
+    db_fly: { front: 1, no: 1, a: { ...FSIT, ...OPEN }, b: { ...FSIT, ...SHUT }, w: 'db', p: [['r', 48, -8, 24, 66]] },
+    pulldown_close: { ...ART.pulldown, b: { ...SIT, ua: 78, fa: -78, l: { ua: .85 } } },
+    mach_row: { a: { ...SIT, t: -84, ua: 5, fa: 0 }, b: { ...SIT, t: -84, ua: 145, fa: -4 }, p: [SEAT, ['l', 60, 38, 58, 62], ['l', 58, 62, 58, 78]], grip: 1 },
+    tbar_row: { a: { ...RD, t: -32 }, b: { ...RD, t: -32, ua: 170, fa: 85 }, w: 'bar' },
+    chest_row: { a: { at: ['P', 40, 60], t: -35, th: 105, sh: 150, f: 70, ua: 90, fa: 90 }, b: { at: ['P', 40, 60], t: -35, th: 105, sh: 150, f: 70, ua: 168, fa: 90 }, w: 'db', p: [['l', 44, 69, 76, 47], ['l', 58, 60, 58, 98]] },
+    straight_pull: { a: { ...ST, t: -72, th: 95, ua: -28, fa: -22 }, b: { ...ST, t: -78, th: 95, ua: 78, fa: 84 }, c: [112, -10], w: 'grip' },
+    pullover: { a: { ...LIE, ua: -90, fa: -90 }, b: { ...LIE, ua: -165, fa: -178 }, w: 'one', p: [BENCH] },
+    back_ext: { a: { at: ['P', 62, 52], t: 72, th: 140, sh: 140, f: 60, ua: 160, fa: -20 }, b: { at: ['P', 62, 52], t: -40, th: 140, sh: 140, f: 60, ua: 60, fa: -140 }, p: [['r', 50, 60, 18, 6, 60], ['q', 30, 90, 4], ['l', 30, 94, 60, 97]] },
+    shrug_db: { a: ST, b: { ...ST, l: { t: 1.16 }, h: -90 }, w: 'db' }, shrug_bar: { a: { ...ST, ua: 86, fa: 86 }, b: { ...ST, l: { t: 1.16 }, ua: 86, fa: 86 }, w: 'bar' },
+    mach_press: { a: { ...SIT, ua: 65, fa: -85 }, b: { ...SIT, ...up }, p: MS, w: 'grip' }, arnold: { a: { ...SIT, ua: 45, fa: -110 }, b: { ...SIT, ...up }, w: 'db', p: [SEAT] },
+    front_raise: { a: ST, b: { ...ST, ua: 0, fa: -4 }, w: 'db' },
+    mach_lateral: { front: 1, a: { ...FSIT, ua: 72, fa: 80 }, b: { ...FSIT, ua: 0, fa: 0 }, w: 'pad', p: [['r', 52, 4, 16, 56], ['r', 42, 60, 36, 6, 60]] },
+    cable_lateral: { front: 1, a: { ua: 96, fa: 112, oth: { ua: 82, fa: 86 } }, b: { ua: 0, fa: -2, oth: { ua: 82, fa: 86 } }, cc: [null, [16, 94]], w: 'pad', p: [['l', 12, 10, 12, 98]] },
+    rear_fly: { front: 1, a: { bend: 1, ua: 92, fa: 94 }, b: { bend: 1, ua: -6, fa: -2 }, w: 'db' },
+    bb_curl: { ...ART.curl, w: 'bar' }, hammer: { ...ART.curl, w: 'ham' }, cable_curl: { a: { ...ST, ua: 86, fa: 62 }, b: { ...ST, ua: 86, fa: -55 }, c: [104, 94], w: 'grip' },
+    preacher: { a: { ...SIT, t: -76, ua: 48, fa: 40 }, b: { ...SIT, t: -76, ua: 48, fa: -80 }, w: 'bar', p: [SEAT, ['l', 58, 50, 80, 74], ['l', 72, 66, 72, 98]] },
+    inc_curl: { a: { ...INC, ua: 95, fa: 86 }, b: { ...INC, ua: 92, fa: -50 }, w: 'db', p: INCB },
+    conc_curl: { a: { ...SIT, t: -52, ua: 82, fa: 88, far: { ua: 70, fa: 100 } }, b: { ...SIT, t: -52, ua: 82, fa: -75, far: { ua: 70, fa: 100 } }, w: 'one', p: [SEAT] },
+    rope_ext: { a: { ...ST, t: -74, ua: -62, fa: 172 }, b: { ...ST, t: -74, ua: -50, fa: -34 }, c: [8, 4], w: 'grip', p: [['l', 8, 4, 8, 98]] },
+    skull: { a: { ...LIE, ua: -90, fa: -90 }, b: { ...LIE, ua: -92, fa: 165 }, w: 'bar', p: [BENCH] }, oh_db: { a: { ...SIT, ua: -84, fa: 125 }, b: { ...SIT, ...up }, w: 'one', p: [SEAT] },
+    kickback: { a: { ...RD, ua: 168, fa: 86 }, b: { ...RD, ua: 168, fa: 172 }, w: 'db' }, close_bench: { ...ART.bench, b: { ...LIE, ua: 50, fa: -90, l: { ua: .7 } } },
+    leg_ext: { a: { ...SIT, ua: 100, fa: 60 }, b: { ...SIT, sh: 2, ua: 100, fa: 60 }, p: MS, roll: 1 }, seat_curl: { a: { ...SIT, sh: 6, ua: 100, fa: 60 }, b: { ...SIT, sh: 112, ua: 100, fa: 60 }, p: MS, roll: 1 },
+    hack: { a: { at: ['A', 84, 90], th: 62, sh: 62, t: -118, f: -28, ua: 60, fa: -90 }, b: { at: ['A', 84, 90], th: 10, sh: 75, t: -118, f: -28, ua: 60, fa: -90 }, p: [['l', 30, 9, 64, 73], ['l', 78, 98, 100, 86]] },
+    front_squat: { a: { ...ST, ua: 0, fa: -160 }, b: { ...SQ, t: -72, ua: 0, fa: -160 }, w: 'bar' },
+    smith_squat: { a: { ...ART.back_squat.a, at: ['A', 66, 97], sh: 97, th: 97 }, b: { ...ART.back_squat.b, at: ['A', 66, 97] }, w: 'bar', wp: 'S', p: [['l', 62, -4, 62, 98]] },
+    db_lunge: { ...ART.walk_lunge, w: 'db' }, bulg_db: { ...ART.bulgarian, w: 'db' }, db_step: { ...ART.step_up, a: { ...ART.step_up.a, ua: 92, fa: 90, far: { th: 96, sh: 92, ua: 92, fa: 90 } }, w: 'db' },
+    sumo_dead: { a: { at: ['A', 62, 97], sh: 104, th: 22, t: -48, ua: 92, fa: 90 }, b: ST, w: 'bar' },
+    pull_through: { a: { ...RD, ua: 118, fa: 128 }, b: { ...ST, ua: 84, fa: 92 }, c: [4, 88], w: 'grip', p: [['l', 4, 20, 4, 98]] }, kb_swing: { a: { ...RD, ua: 116, fa: 120 }, b: { ...ST, ua: 4, fa: 0 }, w: 'kb' },
+    glute_kick: { a: { ...ST, at: ['P', 60, 49], t: -78, ua: 20, fa: -4 }, b: { ...ST, at: ['P', 60, 49], t: -70, ua: 24, fa: 4, th: 138, sh: 146, f: 60, far: { th: 90, sh: 90, ua: 24, fa: 4 } }, c: [106, 94], cj: 'A', p: [['l', 106, 8, 106, 98]] },
+    abd_mach: { front: 1, a: { ...FSIT, ua: 62, fa: 92 }, b: { ...FSIT, ua: 62, fa: 92, lg: 15 }, kp: 1, p: [['r', 52, 4, 16, 56], ['r', 42, 60, 36, 6, 60]] }, add_mach: { front: 1, a: { ...FSIT, ua: 62, fa: 92, lg: 15 }, b: { ...FSIT, ua: 62, fa: 92 }, kp: -1, p: [['r', 52, 4, 16, 56], ['r', 42, 60, 36, 6, 60]] },
+    calf_mach: { a: { ...ART.calf.a, ua: 60, fa: -70 }, b: { ...ART.calf.b, ua: 60, fa: -70 }, w: 'one', wp: 'S', p: [...ART.calf.p, ['l', 98, 0, 98, 98]] },
+    calf_seat: { a: { ...SIT, at: ['P', 45, 68], f: 15, ua: 60, fa: 20 }, b: { ...SIT, at: ['P', 45, 68], th: -14, sh: 92, f: 50, ua: 60, fa: 10 }, w: 'one', wp: 'K', p: [['r', 32, 73, 26, 5, 36, 54], ['r', 74, 95, 20, 5]] },
+    cable_crunch: { a: { at: ['P', 48, 73], ...KN, t: -78, ua: -10, fa: -130 }, b: { at: ['P', 48, 73], ...KN, t: -12, ua: 30, fa: -150, h: 20 }, c: [84, -14], w: 'grip' },
+    mach_crunch: { a: { ...SIT, ua: 20, fa: -110 }, b: { ...SIT, t: -50, ua: 60, fa: -80, h: -30 }, p: MS, grip: 1 },
+    woodchop: { front: 1, a: { ua: -50, fa: -40, oth: { ua: 205, fa: 212 } }, b: { ua: 118, fa: 140, oth: { ua: 78, fa: 70 } }, cc: [null, [112, -14]], w: 'pad' },
+    ab_wheel: { a: { at: ['P', 60, 74], ...KN, t: -32, ua: 88, fa: 88 }, b: { at: ['P', 64, 77], ...KN, th: 114, t: -4, ua: 20, fa: 20 }, w: 'bar' },
+    knee_tower: { a: { at: ['P', 60, 56], t: -90, th: 90, sh: 95, ua: 88, fa: 0 }, b: { at: ['P', 60, 56], t: -90, th: -10, sh: 95, ua: 88, fa: 0 }, p: [['l', 48, 12, 48, 98], ['r', 48, 42, 30, 5]] },
+    rower: { a: { at: ['P', 58, 78], t: -66, th: -62, sh: 58, ua: 14, fa: 8 }, b: { at: ['P', 36, 78], t: -106, th: -4, sh: 6, ua: 132, fa: -12 }, c: [112, 56], w: 'grip', p: [['r', 20, 86, 92, 4, 28, 100], ['q', 112, 66, 13]] },
+    stairs: { a: { at: ['P', 48, 44], t: -82, ua: 50, fa: 0, th: 12, sh: 92, far: { th: 88, sh: 98 } }, b: { at: ['P', 48, 44], t: -82, ua: 50, fa: 0, th: 88, sh: 98, far: { th: 12, sh: 92 } }, p: [['r', 32, 92, 60, 7], ['r', 62, 77, 30, 15], ['l', 78, 22, 92, 80]] }
+  });
+}
+const HOT = { squat: ['th'], lunge: ['th'], hinge: ['th'], ham: ['th'], hpush: ['ua'], vpush: ['ua'], hpull: ['t'], vpull: ['t'], core: ['t'], calf: ['sh'], delt: ['ua'], rear: ['t'], bi: ['ua'], tri: ['ua'], carry: ['fa'], cond: ['th', 'sh'], cardio: ['th', 'sh'], fly: ['ua'], quad: ['th'], glute: ['th'], adduct: ['th'], trap: ['t'] };
+const MUSC = { squat: 'ירך קדמית וישבן', lunge: 'ירך וישבן', hinge: 'ישבן וירך אחורית', ham: 'ירך אחורית', hpush: 'חזה, כתף קדמית ויד אחורית', vpush: 'כתפיים ויד אחורית', hpull: 'גב אמצעי ויד קדמית', vpull: 'רחב גבי ויד קדמית', core: 'ליבה', calf: 'שוקיים', delt: 'כתף צידית', rear: 'כתף אחורית ושכמות', bi: 'יד קדמית', tri: 'יד אחורית', carry: 'אחיזה, ליבה וכתפיים', cond: 'דופק וכל הגוף', cardio: 'לב־ריאה', fly: 'חזה', quad: 'ירך קדמית', glute: 'ישבן', adduct: 'ירך פנימית', trap: 'טרפז' };
 function drawPose(A, q, hot) {
   const box = [1e3, 1e3, -1e3, -1e3], see = (p, r = 5) => { box[0] = Math.min(box[0], p[0] - r); box[1] = Math.min(box[1], p[1] - r); box[2] = Math.max(box[2], p[0] + r); box[3] = Math.max(box[3], p[1] + r); }, f = n => n.toFixed(1);
   const ln = (p, q, c, w) => { see(p); see(q); return `<path d="M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}" stroke="${c}" stroke-width="${w}"/>`; }, dot = (p, r, c, x = '') => { see(p, r); return `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${r}" fill="${c}" ${x}/>`; };
@@ -692,18 +807,24 @@ function drawPose(A, q, hot) {
     else if (p[0] === 'l') back += ln([p[1], p[2]], [p[3], p[4]], PROP, 4); else if (p[0] === 'o') top += dot([p[1], p[2]], 3.5, IRON); else back += dot([p[1], p[2]], p[3], 'none', `stroke="${PROP}" stroke-width="3"`);
   }
   if (A.front) {
-    const S0 = [60, 18], P0 = [60, 50], la = k => LEN[k] * ((q.l && q.l[k]) || 1), hands = [];
-    for (const d of [-1, 1]) { const S = [60 + d * 11, 20], P = [60 + d * 6, 50], ang = a => d > 0 ? a : 180 - a, K = [60 + d * 8, 73], E = pol(S, ang(q.ua), la('ua')), W = pol(E, ang(q.fa), la('fa')); s += ln(P, K, C('th'), 8) + ln(K, [60 + d * 9, 96], C('sh'), 7) + ln(S, E, C('ua'), 7) + ln(E, W, C('fa'), 6); hands.push(W); }
-    s = `<path d="M50 20L70 20L66 50L54 50Z" fill="${C('t')}" stroke="${C('t')}" stroke-width="8"/>` + s + dot([60, 4], 7.5, INK);
-    if (A.band) top += `<path d="M${f(hands[0][0])} ${f(hands[0][1])}L${f(hands[1][0])} ${f(hands[1][1])}" stroke="${IRON}" stroke-width="2.5" stroke-dasharray="4 4"/>`; if (A.w) hands.forEach(h => top += dot(h, 5, IRON));
+    /* sit: ישיבה מולנו, bend: גו מוטה קדימה, lg: פתיחת רגליים, oth: היד השנייה */
+    const hands = [], dy = q.dy || 0, cx = 60 + (q.dx || 0), y0 = (q.bend ? 36 : 20) + dy, lg = q.lg || 0, la = (k, v) => LEN[k] * ((v.l && v.l[k]) || 1); let legs = '', arms = '';
+    for (const d of [-1, 1]) {
+      const v = d < 0 && q.oth ? q.oth : q, S = [cx + d * 11, y0], P = [cx + d * 6, 50 + dy], fl = q.fl && q.fl[d > 0 ? 1 : 0], ang = a => d > 0 ? a : 180 - a, K = fl ? fl[0] : q.sit ? [60 + d * (11 + lg), 62] : [60 + d * (8 + lg), 73], An = fl ? fl[1] : q.sit ? [60 + d * (11 + lg), 88] : [60 + d * (9 + lg * 2), 96], E = pol(S, ang(v.ua), la('ua', v)), W = pol(E, ang(v.fa), la('fa', v));
+      legs += ln(P, K, C('th'), q.sit ? 10 : 8) + ln(K, An, C('sh'), 7); arms += ln(S, E, C('ua'), 7) + ln(E, W, C('fa'), 6); hands.push(W);
+      if (A.kp) legs += ln([K[0] + d * A.kp * 8, K[1] - 5], [K[0] + d * A.kp * 8, K[1] + 7], IRON, 5);
+      const c = A.cc && A.cc[d > 0 ? 1 : 0]; if (c) back += `<path d="M${c[0]} ${c[1]}L${f(W[0])} ${f(W[1])}" stroke="${IRON}" stroke-width="2"/>` + dot(c, 4, PROP);
+    }
+    s = `<path d="M${cx - 10} ${y0}L${cx + 10} ${y0}L${cx + 6} ${50 + dy}L${cx - 6} ${50 + dy}Z" fill="${C('t')}" stroke="${C('t')}" stroke-width="8"/>` + legs + arms + dot([cx, (q.bend ? 28 : 4) + dy], 7.5, INK);
+    if (A.band) top += `<path d="M${f(hands[0][0])} ${f(hands[0][1])}L${f(hands[1][0])} ${f(hands[1][1])}" stroke="${IRON}" stroke-width="2.5" stroke-dasharray="4 4"/>`; if (A.w) hands.forEach((h, i) => { if (!A.cc || A.cc[i]) top += A.w === 'pad' ? ln([h[0], h[1] - 5], [h[0], h[1] + 5], IRON, 4) : dot(h, 5, IRON); });
   } else {
     const j = joints(q);
-    if (A.c) { back += `<path d="M${A.c[0]} ${A.c[1]}L${f(j.W[0])} ${f(j.W[1])}" stroke="${IRON}" stroke-width="2" ${A.band ? 'stroke-dasharray="4 4"' : ''}/>` + dot(A.c, 4, PROP); }
+    if (A.c) { back += `<path d="M${A.c[0]} ${A.c[1]}L${f(j[A.cj || 'W'][0])} ${f(j[A.cj || 'W'][1])}" stroke="${IRON}" stroke-width="2" ${A.band ? 'stroke-dasharray="4 4"' : ''}/>` + dot(A.c, 4, PROP); }
     s = ln(j.P, j.far.K, FAR, 7) + ln(j.far.K, j.far.A, FAR, 6) + ln(j.far.A, j.far.T, FAR, 5) + ln(j.S, j.far.E, FAR, 6) + ln(j.far.E, j.far.W, FAR, 5);
     s += ln(j.P, j.S, C('t'), 11) + ln(j.P, j.K, C('th'), 8.5) + ln(j.K, j.A, C('sh'), 7) + ln(j.A, j.T, INK, 5.5) + dot(j.H, 7.5, INK);
     const at = j[A.wp || 'W'], disc = p => dot(p, 11, '#33363d', `stroke="${IRON}" stroke-width="2.5"`) + dot(p, 2.5, IRON), db = p => { see(p, 8); return `<rect x="${f(p[0] - 8)}" y="${f(p[1] - 4)}" width="16" height="8" rx="3" fill="${IRON}"/>`; };
     const arm = ln(j.S, j.E, C('ua'), 7) + ln(j.E, j.W, C('fa'), 6);
-    if (A.w === 'bar') s += disc(at) + arm; else if (A.w === 'db' || A.w === 'one') { if (A.w === 'db' && !A.one) back += db(j.far.W); s += db(at) + arm; } else s += arm;
+    if (A.w === 'bar') s += disc(at) + arm; else if (A.w === 'db' || A.w === 'one') { if (A.w === 'db' && !A.one) back += db(j.far.W); s += db(at) + arm; } else if (A.w === 'ham') s += arm + ln([at[0] - 2, at[1] - 7], [at[0] + 2, at[1] + 7], IRON, 7); else if (A.w === 'kb') s += dot([at[0] + 3, at[1] + 5], 7, IRON) + arm; else s += arm;
     if (A.w === 'grip') top += ln([at[0] - 9, at[1] + 1], [at[0] + 9, at[1] - 1], IRON, 3);
     if (A.grip) top += ln([at[0], at[1] - 6], [at[0], at[1] + 6], IRON, 4); if (A.pad) { const n = q.f; top += ln(pol(j.A, n, 13), pol(j.A, n + 180, 7), IRON, 5); } if (A.roll) top += dot(j.A, 5.5, IRON);
   }
@@ -923,6 +1044,8 @@ const FREE = { walk: 'הליכה', bike: 'אופניים או אליפטי', run
 const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const elapsed = A => clamp(((A.end || Date.now()) - A.t0) / 6e4, 0, 600);
 const stepper = (id, label, val, st, unit) => `<div style="display:grid;gap:5px"><span class="sm mut">${label}</span><div class="step"><button data-act="st" data-id="${id}" data-d="${st}" aria-label="${label}: הוסף">+</button><input type="text" inputmode="decimal" id="${id}" value="${val ?? ''}" placeholder="–" aria-label="${label}" ${unit || ''}><button data-act="st" data-id="${id}" data-d="-${st}" aria-label="${label}: הפחת">−</button></div></div>`;
+const rng = (lo, hi) => lo === hi ? N(lo) : N(lo + '–' + hi);
+const goalTxt = (ex, g) => `${N(g.n)} × ${N(g.r)}${g.w ? ', ' + N(g.w) + ' ק״ג' : ''}`;
 const defReps = (it, i, prev) => { const p = it.sets.slice(0, i).reverse().find(s => s.d); if (p) return p.r; if (prev && prev.sets[i] && !(it.t.w && prev.sets[i].w !== it.t.w)) return clamp(prev.sets[i].r, it.t.lo, it.t.hi); return it.t.lo; };
 
 /* t0 ו־end נשלחים רק כשהאימון הגיע מהשעון אחרי שכבר נגמר */
@@ -959,7 +1082,7 @@ VIEWS.workout = () => {
 };
 function exCard(A, it, i) {
   const x = EX[it.ex], open = A.open === i, dn = itemDone(it), n = it.sets ? it.sets.filter(s => s.d).length : 0;
-  const head = `<button data-act="openEx" data-i="${i}" aria-expanded="${open}"><span class="tick ${dn ? 'on' : ''}">${dn ? '✓' : n}</span><span style="flex:1"><b style="font-weight:600">${esc(x.n)}</b><br><span class="sm mut">${N(it.sets.length)} סטים, ${N(it.t.lo + '–' + it.t.hi)} ${repUnit(it.ex)}${x.side ? ' לכל צד' : ''}${it.t.w ? ', ' + N(it.t.w) + ' ' + wUnit(it.ex) : ''}</span></span></button>`;
+  const head = `<button data-act="openEx" data-i="${i}" aria-expanded="${open}"><span class="tick ${dn ? 'on' : ''}">${dn ? '✓' : n}</span><span style="flex:1"><b style="font-weight:600">${esc(x.n)}</b><br><span class="sm mut">${N(it.sets.length)} סטים, ${rng(it.t.lo, it.t.hi)} ${repUnit(it.ex)}${x.side ? ' לכל צד' : ''}${it.t.w ? ', ' + N(it.t.w) + ' ' + wUnit(it.ex) : ''}</span></span></button>`;
   if (!open) return `<section class="ex">${head}</section>`;
   const prev = prevShown(S, it.ex, A.date), cur = UI.edit?.i === i ? UI.edit.s : it.sets.findIndex(s => !s.d), cs = it.sets[cur], kg = isKg(x.u);
   return `<section class="ex open">${head}<div class="body">${art(it.ex)}<p class="sm">${esc(x.c)}</p><p class="sm" style="color:#ffb988">${esc(it.t.msg)}</p>
@@ -1019,15 +1142,26 @@ ACT.finPart = () => { closeModal(); doFinish(); };
 ACT.finAll = () => { for (const it of S.active.items) { const prev = prevShown(S, it.ex, S.active.date); it.sets.forEach((s, k) => { if (!s.d) { s.r = s.r ?? defReps(it, k, prev); s.d = true; } }); } closeModal(); doFinish(); };
 function doFinish() {
   const A = S.active, before = bestOf(S), log = { id: 'l' + Date.now().toString(36), date: A.date, name: A.name, dl: false, wt: !!A.end, at: A.end || Date.now(), dur: Math.round(A.items[0].sets ? elapsed(A) : A.items[0].min),
-    items: A.items.map(it => it.sets ? { ex: it.ex, sets: it.sets.filter(s => s.d).map(s => ({ w: s.w || null, r: s.r, d: true })) } : (({ t, tm, sp, ...r }) => r)(it)).filter(it => it.sets ? it.sets.length : it.d) };
+    items: A.items.map(it => it.sets ? { ex: it.ex, sets: it.sets.filter(s => s.d).map(s => ({ w: s.w || null, r: s.r, d: true })), g: { n: it.sets.length, r: it.t.lo, w: it.t.w || null } } : (({ t, tm, sp, ...r }) => r)(it)).filter(it => it.sets ? it.sets.length : it.d) };
   if (A.end) S.watch.seen = Math.max(S.watch.seen, A.end);
   const p0 = progState(S).i; S.logs.push(log); S.logs.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at); S.active = null; UI.view = null; UI.tab = 'home'; UI.edit = null; save(); unlock();
   const after = bestOf(S), pr = log.items.filter(it => it.sets && before[it.ex] && after[it.ex] && after[it.ex].v > before[it.ex].v + 1e-6).map(it => `<li>${esc(EX[it.ex].n)}: <b>${fmtSet(it.ex, after[it.ex])}</b></li>`);
   if (before.run && after.run.v > before.run.v) pr.push(`<li>ריצה: <b>${N(after.run.km)} ק״מ ב־${N(after.run.min)} דקות</b></li>`);
   let rt = ''; if (log.items[0].pn) { const st = progState(S), n = nextRun(S); rt = `<div class="tile" style="background:var(--tile2)">${st.msg ? `<p>${esc(st.msg)}</p>` : ''}<h3>${st.i > p0 ? 'הבאה' : 'שוב'}: ריצה ${N(n.n)}</h3><p class="sm">${esc(n.txt)}</p><p class="sm mut">${st.hold ? 'לא לפני ' + fmtD(st.hold) + '.' : 'עדיף יום הפסקה בין ריצות.'}</p></div>`; }
   const ad = adherence(S, wkOf(log.date)), sets = log.items.reduce((n, i) => n + (i.sets ? i.sets.length : 0), 0); render(1);
-  modal(`<h2>האימון נשמר</h2><p>${N(log.dur)} דקות${sets ? ', ' + N(sets) + ' סטים' : ''}. השבוע: ${N(ad.done)} מתוך ${N(ad.n)}.</p>${rt}${pr.length ? `<h3>שיאים חדשים</h3><ul class="l">${pr.join('')}</ul>` : ''}<button class="btn pri" data-act="close">סגור</button>`);
+  modal(`<h2>האימון נשמר</h2><p>${N(log.dur)} דקות${sets ? ', ' + N(sets) + ' סטים' : ''}. השבוע: ${N(ad.done)} מתוך ${N(ad.n)}.</p>${rt}${goalsBox(A.mid, log)}${pr.length ? `<h3>שיאים חדשים</h3><ul class="l">${pr.join('')}</ul>` : ''}<button class="btn pri" data-act="close">סגור</button>`);
 }
+/* אחרי אימון כוח: מה עמד ביעד, ובלחיצה אחת היעד עולה לפעם הבאה */
+function nextGoal(w, it) {
+  const p = w?.items.find(x => x.ex === it.ex); if (!p || !it.g || !metGoal(it.sets, it.g)) return null; const kg = isKg(EX[it.ex].u);
+  if (kg) { if (!p.w) return null; const m = Math.min(...it.sets.map(s => s.w || 0)); return { k: 'w', v: m > p.w ? m : Math.round((p.w + incOf(it.ex, p.w, easy(S.profile))) * 100) / 100, u: 'ק״ג' }; }
+  return p.r ? { k: 'r', v: p.r + (repUnit(it.ex) === 'חזרות' ? 1 : 5), u: repUnit(it.ex) } : null;
+}
+function goalsBox(mid, log) {
+  const a = log.items.filter(i => i.g); if (!a.length) return ''; const w = S.mine.find(x => x.id === mid), ok = a.filter(i => metGoal(i.sets, i.g)).length;
+  return `<h3>עמדת ביעד ב־${N(ok)} מתוך ${N(a.length)} תרגילים</h3><div>${a.map(i => { const m = metGoal(i.sets, i.g), n = nextGoal(w, i); return `<div class="kv" style="align-items:center"><span>${m ? '✓ ' : ''}${esc(EX[i.ex].n)}<br><span class="sm mut">יעד ${goalTxt(i.ex, i.g)}</span></span>${n ? `<button class="btn sm auto" data-act="goalUp" data-id="${w.id}" data-ex="${i.ex}" data-k="${n.k}" data-v="${n.v}">העלה ל־${N(n.v)} ${n.u}</button>` : ''}</div>`; }).join('')}</div>`;
+}
+ACT.goalUp = (d, el) => { const i = S.mine.find(x => x.id === d.id)?.items.find(x => x.ex === d.ex); if (!i) return; i[d.k] = +d.v; save(); const b = document.querySelector(`[data-act=goalUp][data-ex="${d.ex}"]`); if (b) { b.disabled = true; b.textContent = 'עודכן לפעם הבאה'; } };
 /* --- מנוחה בין סטים --- */
 let ac, wl; function beepInit() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { } }
 function beep() { try { [0, .25, .5].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .14); }); } catch { } try { navigator.vibrate?.([200, 100, 200]); } catch { } }
@@ -1071,35 +1205,55 @@ ACT.runInfo = d => { const r = PROG[+d.n - 1], cur = progState(S, today()).i + 1
 ACT.runJump = d => { S.prog = { i: +d.n - 1, at: Date.now(), v: 2 }; UI.view = null; UI.tab = 'plan'; UI.kind = 'run'; save(); closeModal(); render(1); toast('הריצה הבאה: ' + d.n); };
 
 /* --- כוח: האימונים שלי ובנייה מהמאגר --- */
-const itTxt = i => `${N(i.sets)} × ${N(i.lo + '–' + i.hi)} ${repUnit(i.ex)}`;
 const strPage = () => ring('buildNew', S.build?.items.length ? 'המשך' : 'בנה', S.build?.items.length ? 'לבנות את האימון' : 'אימון כוח');
 const mineTile = () => `${S.mine.length ? `<section class="tile"><h2>האימונים שלי</h2><div>${S.mine.map(w => `<div class="kv" style="align-items:center"><button style="flex:1;text-align:start;min-height:44px" data-act="buildEdit" data-id="${w.id}" aria-label="ערוך ${esc(w.name)}"><b>${esc(w.name)}</b><br><span class="sm mut">${N(w.items.length)} תרגילים, לחץ לעריכה</span></button><button class="btn sm pri auto" data-act="mineStart" data-id="${w.id}" ${S.active ? 'disabled' : ''}>התחל</button></div>`).join('')}</div></section>` : ''}<button class="link" style="justify-self:center" data-act="anyStart" ${S.active ? 'disabled' : ''}>התחל בלי לפרט תרגילים</button>`;
 ACT.anyStart = () => { open_('cardio', 'אימון כוח', [{ ex: 'str_any', d: false, min: null, km: null, t: { min: 45, txt: '', note: '' } }]); };
-const GROUPS = { all: ['הכול', []], chest: ['חזה', ['hpush']], back: ['גב', ['hpull', 'vpull']], legs: ['רגליים', ['squat', 'lunge', 'hinge', 'ham', 'calf']], sh: ['כתפיים', ['vpush', 'delt', 'rear']], arms: ['ידיים', ['bi', 'tri']], core: ['בטן', ['core', 'carry']], cond: ['דופק', ['cond']] };
-const LIB = Object.keys(EX).filter(k => EX[k].u !== 'cardio' && !['tempo_squat', 'PUSH'].includes(k)).concat('tempo_squat');
-const isBW = k => EX[k].e.includes('bw') && (!EX[k].g || EX[k].g === 'bar');
+const GROUPS = { all: 'הכול', chest: 'חזה', back: 'גב', sh: 'כתפיים', bi: 'יד קדמית', tri: 'יד אחורית', quad: 'ירך קדמית', ham: 'ירך אחורית', glute: 'ישבן', calf: 'שוקיים', core: 'בטן', cond: 'דופק' };
+const PM = { squat: 'quad glute', lunge: 'quad glute', hinge: 'ham glute', ham: 'ham', hpush: 'chest', fly: 'chest', vpush: 'sh', delt: 'sh', rear: 'sh', hpull: 'back', vpull: 'back', trap: 'back', bi: 'bi', tri: 'tri', quad: 'quad', glute: 'glute', adduct: 'glute', calf: 'calf', core: 'core', carry: 'core', cond: 'cond' };
+const EM = { hip_thrust: 'glute', bridge: 'glute', sl_bridge: 'glute', bridge_march: 'glute', deadlift: 'back ham glute', wall_sit: 'quad', dips: 'chest tri', leg_press: 'quad glute', good_morning: 'ham' };
+const muscles = k => (EX[k].m || EM[k] || PM[EX[k].p] || '').split(' ');
+const EQN = { mach: 'מכונה', cable: 'כבל', bar: 'מוט', db: 'משקולות יד', bw: 'משקל גוף', band: 'גומייה' }, EQF = { all: 'כל הציוד', mach: 'מכונות', cable: 'כבלים', bar: 'מוט', db: 'משקולות יד', bw: 'משקל גוף' };
+const EQ0 = { leg_press: 'mach', leg_curl: 'mach', chest_press: 'mach', cable_row: 'cable', pulldown: 'cable', face_pull: 'cable', pushdown: 'cable' };
+const eqOf = k => EX[k].q || EQ0[k] || (EX[k].g === 'band' ? 'band' : EX[k].u === 'kg' ? 'bar' : isKg(EX[k].u) ? 'db' : 'bw');
+/* ציוד חדר כושר קודם, משקל גוף אחריו */
+const LIB = Object.keys(EX).filter(k => EX[k].u !== 'cardio').sort((a, b) => Object.keys(EQN).indexOf(eqOf(a)) - Object.keys(EQN).indexOf(eqOf(b)));
 let bAdd = null; /* כשמוסיפים תרגיל לאימון שכבר התחיל */
 ACT.buildNew = () => { S.build ||= { id: '', name: '', items: [] }; UI.view = 'build'; bAdd = null; save(); render(1); };
 ACT.buildEdit = d => { const w = S.mine.find(x => x.id === d.id); S.build = JSON.parse(JSON.stringify(w)); UI.view = 'build'; bAdd = null; save(); render(1); };
 ACT.addEx = () => { bAdd = true; UI.view = 'build'; render(1); };
 VIEWS.build = () => {
-  const B = bAdd && S.active ? null : S.build || (S.build = { id: '', name: '', items: [] }), g = GROUPS[UI.g] ? UI.g : 'all', bw = UI.bw ?? S.profile.equip === 'bw', inj = S.profile.inj, has = (B ? B.items : S.active.items).map(i => i.ex);
-  const list = LIB.filter(k => (g === 'all' || GROUPS[g][1].includes(EX[k].p)) && (!bw || isBW(k)));
+  const B = bAdd && S.active ? null : S.build || (S.build = { id: '', name: '', items: [] }), g = GROUPS[UI.g] ? UI.g : 'all', eq = EQF[UI.eq] ? UI.eq : 'all', inj = S.profile.inj, has = (B ? B.items : S.active.items).map(i => i.ex);
+  const list = LIB.filter(k => (g === 'all' || muscles(k).includes(g)) && (eq === 'all' || eqOf(k) === eq));
   return `<header class="top"><h1>${B ? 'בניית אימון' : 'הוסף תרגיל'}</h1><button class="btn sm auto" data-act="buildClose">${B ? 'סגור' : 'חזרה'}</button></header>
-  ${B ? `<section class="tile"><label class="f">שם האימון<input id="b-name" type="text" maxlength="40" autocomplete="off" placeholder="${esc(defName())}" value="${esc(B.name)}"></label>${B.items.map((i, k) => `<div class="bi"><div><b>${esc(EX[i.ex].n)}</b><br><span class="sm mut">${N(i.lo + '–' + i.hi)} ${repUnit(i.ex)}${EX[i.ex].side ? ' לכל צד' : ''}</span></div><div class="mini"><button data-act="bSets" data-i="${k}" data-d="-1" aria-label="פחות סטים">−</button><span>${N(i.sets)}<small> סטים</small></span><button data-act="bSets" data-i="${k}" data-d="1" aria-label="עוד סט">+</button></div><button class="x" data-act="bDel" data-i="${k}" aria-label="הסר ${esc(EX[i.ex].n)}">×</button></div>`).join('') || '<p class="mut">עוד לא בחרת תרגילים. לחץ על תרגיל מהמאגר למטה.</p>'}
+  ${B ? `<section class="tile"><label class="f">שם האימון<input id="b-name" type="text" maxlength="40" autocomplete="off" placeholder="${esc(defName())}" value="${esc(B.name)}"></label>${B.items.length ? '<p class="sm mut">קבע סטים, חזרות ומשקל. מה שכתוב באפור הוא הצעה, ומשתנה לפי מה שתרשום.</p>' : ''}${B.items.map(buildRow).join('') || '<p class="mut">עוד לא בחרת תרגילים. לחץ על תרגיל מהמאגר למטה.</p>'}
   ${B.items.length ? `<div class="g2"><button class="btn pri" data-act="bStart" ${S.active ? 'disabled' : ''}>התחל</button><button class="btn" data-act="bSave">שמור לאחר כך</button></div>` : ''}${B.id ? '<button class="link" style="color:var(--red)" data-act="bWipe">מחק את האימון השמור</button>' : ''}</section>` : ''}
-  ${B && !B.id && !B.items.length ? mineTile() : ''}<h2>מאגר תרגילים</h2><div class="chips scroll">${Object.entries(GROUPS).map(([k, [n]]) => chip('bGroup', '', k, k === g, n)).join('')}</div><div class="chips fill">${chip('bBw', '', 0, !bw, 'כל הציוד')}${chip('bBw', '', 1, bw, 'משקל גוף בלבד')}</div>
-  ${list.map(k => { const on = has.includes(k), bad = (EX[k].x || '').split(' ').filter(i => inj.includes(i)); return `<button class="opt" data-act="bTog" data-ex="${k}" aria-pressed="${on}">${art(k) || '<span class="art"></span>'}<span style="flex:1"><b>${esc(EX[k].n)}</b><br><span class="sm mut">${MUSC[EX[k].p]}</span>${bad.length ? `<br><span class="sm" style="color:#ffb988">מעמיס על: ${bad.map(i => INJ[i]).join(', ')}</span>` : ''}</span><span class="tick ${on ? 'on' : ''}">${on ? '✓' : '+'}</span></button>`; }).join('') || '<p class="mut">אין כאן תרגילים במשקל גוף.</p>'}`;
+  ${B && !B.id && !B.items.length ? mineTile() : ''}<h2>מאגר תרגילים</h2><div class="chips scroll">${Object.entries(GROUPS).map(([k, n]) => chip('bGroup', '', k, k === g, n)).join('')}</div><div class="chips scroll">${Object.entries(EQF).map(([k, n]) => chip('bEq', '', k, k === eq, n)).join('')}</div><p class="sm mut">${N(list.length)} תרגילים</p>
+  ${list.map(k => { const on = has.includes(k), bad = (EX[k].x || '').split(' ').filter(i => inj.includes(i)); return `<button class="opt" data-act="bTog" data-ex="${k}" aria-pressed="${on}">${art(k) || '<span class="art"></span>'}<span style="flex:1"><b>${esc(EX[k].n)}</b><br><span class="sm mut">${EQN[eqOf(k)]}, ${MUSC[EX[k].p]}</span>${bad.length ? `<br><span class="sm" style="color:#ffb988">מעמיס על: ${bad.map(i => INJ[i]).join(', ')}</span>` : ''}</span><span class="tick ${on ? 'on' : ''}">${on ? '✓' : '+'}</span></button>`; }).join('') || '<p class="mut">אין תרגילים בשילוב הזה. בחר ציוד אחר.</p>'}`;
 };
 const defName = () => { let n = S.mine.length + 1; while (S.mine.some(w => w.name === 'כוח ' + n)) n++; return 'כוח ' + n; };
-ACT.bGroup = d => { UI.g = d.v; render(); }; ACT.bBw = d => { UI.bw = d.v === '1'; render(); };
+ACT.bGroup = d => { UI.g = d.v; render(); }; ACT.bEq = d => { UI.eq = d.v; render(); };
 ACT.buildClose = () => { if (bAdd) { bAdd = null; UI.view = 'workout'; return render(); } if (S.build && (!S.build.items.length || S.build.id)) S.build = null; UI.view = null; UI.tab = 'plan'; UI.kind = 'str'; save(); render(1); };
 ACT.bTog = d => {
   const p = S.profile;
   if (bAdd) { const A = S.active; if (A.items.some(i => i.ex === d.ex)) return toast('התרגיל כבר באימון'); A.items.push(mkItem(setScheme(d.ex, A.items.length, p, false))); A.open = A.items.length - 1; bAdd = null; UI.view = 'workout'; save(); render(); return void $('.ex.open')?.scrollIntoView({ block: 'center' }); }
   const it = S.build.items, k = it.findIndex(i => i.ex === d.ex); if (k >= 0) it.splice(k, 1); else if (it.length >= 20) return toast('עד 20 תרגילים באימון'); else it.push(setScheme(d.ex, it.length, p, false)); const y = scrollY, h = document.body.scrollHeight; save(); render(); scrollTo(0, y + document.body.scrollHeight - h); toast(k >= 0 ? 'הוסר' : 'נוסף. ' + (it.length === 1 ? 'תרגיל אחד' : it.length + ' תרגילים') + ' באימון');
 };
-ACT.bSets = d => { const i = S.build.items[+d.i]; i.sets = clamp(i.sets + +d.d, 1, 10); save(); render(); };
+const bStep = (i, k) => k === 'w' ? (EX[i.ex].u === 'kg' ? 2.5 : 1) : k === 'r' && repUnit(i.ex) !== 'חזרות' ? 5 : 1, bLim = { sets: [1, 10], r: [1, 600], w: [.5, 1000] };
+/* שורה בבנייה: סטים, חזרות ומשקל. שדה ריק = האפליקציה מציעה לפי האימון הקודם */
+function buildRow(i, k) {
+  const x = EX[i.ex], t = target(S, { ...i, r: 0, w: 0 }, today()), last = prevShown(S, i.ex, today());
+  const f = (key, h, v, ph) => `<div class="bf"><label class="sm mut" for="b-${key}${k}">${h}</label><input id="b-${key}${k}" data-bk="${key}" data-i="${k}" dir="ltr" type="text" inputmode="decimal" autocomplete="off" value="${v ?? ''}" placeholder="${ph}"><div><button data-act="bSets" data-k="${key}" data-i="${k}" data-d="-1" aria-label="${h}: פחות">−</button><button data-act="bSets" data-k="${key}" data-i="${k}" data-d="1" aria-label="${h}: עוד">+</button></div></div>`;
+  return `<div class="bi"><div class="row"><b>${esc(x.n)}</b><button class="x" data-act="bDel" data-i="${k}" aria-label="הסר ${esc(x.n)}">×</button></div><div class="bfs">${f('sets', 'סטים', i.sets, '')}${f('r', repUnit(i.ex) === 'חזרות' ? 'חזרות' : 'שניות', i.r, t.lo === t.hi ? t.lo : t.lo + '–' + t.hi)}${isKg(x.u) ? f('w', x.u === 'db' ? 'ק״ג לכל יד' : 'ק״ג', i.w, t.w || '–') : ''}</div>${last ? `<p class="sm mut">${last.label}: ${last.sets.map(s => fmtSet(i.ex, s)).join(' | ')}</p>` : ''}${x.side ? '<p class="sm mut">החזרות הן לכל צד.</p>' : ''}</div>`;
+}
+ACT.bSets = d => {
+  const i = S.build.items[+d.i], k = d.k || 'sets', st = bStep(i, k), t = target(S, { ...i, r: 0, w: 0 }, today()), cur = i[k] ?? (k === 'r' ? t.lo : t.w);
+  i[k] = clamp(Math.round(((cur || 0) + +d.d * st) * 100) / 100, ...bLim[k]); save(); render();
+};
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.bk, i = k && S.build?.items[+e.target.dataset.i]; if (!i) return; const v = pnum(e.target.value), [a, b] = bLim[k];
+  if (v == null || isNaN(v)) { if (k !== 'sets') delete i[k]; } else if (v >= a && v <= b) i[k] = k === 'w' ? v : Math.round(v); else return; save();
+});
+document.addEventListener('change', e => { if (e.target.dataset?.bk) { const i = S.build?.items[+e.target.dataset.i]; if (i) e.target.value = i[e.target.dataset.bk] ?? ''; } });
 ACT.bDel = d => { S.build.items.splice(+d.i, 1); save(); render(); };
 ACT.bWipe = () => confirmBox('למחוק את האימון השמור?', 'האימונים שכבר ביצעת נשארים ביומן.', 'מחק', () => { S.mine = S.mine.filter(w => w.id !== S.build.id); S.build = null; UI.view = null; UI.tab = 'plan'; UI.kind = 'str'; save(); render(1); }, 1);
 function keepBuild() { const B = S.build, w = { id: B.id || 'm' + Date.now().toString(36), name: B.name.trim() || defName(), items: B.items }, k = S.mine.findIndex(x => x.id === w.id); if (k >= 0) S.mine[k] = w; else S.mine.unshift(w); S.build = null; return w; }
@@ -1168,7 +1322,7 @@ VIEWS.more = () => {
   return `<header class="top"><h1>עוד</h1></header>${backupNote()}<section class="tile" style="gap:0">${row('steps', 'שעון, צעדים וקלוריות', S.stepMail ? 'מחובר' : 'לא מחובר')}${row('food', 'תזונה', 'יעד קלוריות וחלבון, וסיכום שבועי')}${row('hist', 'יומן אימונים', N(S.logs.length) + ' אימונים נרשמו')}${row('data', 'התקדמות ושיאים', 'גרפים לכל תרגיל ולריצה')}${row('cal', 'לוח שנה', 'מה עשית בכל יום')}${row('waist', 'היקף מותניים', 'פעם בשבוע')}${phOn() ? row('photos', 'תמונות התקדמות', 'נשמרות רק בטלפון') : ''}${row('backup', 'גיבוי', S.lastExport ? 'אחרון: ' + fmtD(S.lastExport) : 'עוד לא יוצא גיבוי')}<button class="mrow" data-act="editProfile"><span><b>פרטים אישיים ויעד</b><br><span class="sm mut">${kgT(S.goal.target)}, ${N(S.profile.wdays.length)} אימונים בשבוע</span></span><span aria-hidden="true">‹</span></button></section><p class="sm mut">האפליקציה נותנת הכוונה כללית ולא תחליף לרופא. כאב בחזה, סחרחורת או קוצר נשימה חריג: עצור ופנה לעזרה.</p>`;
 };
 VIEWS.photos = () => subTop('תמונות התקדמות') + photoTile();
-VIEWS.hist = () => subTop('יומן אימונים', N(S.logs.length) + ' אימונים') + `<section class="tile">${S.logs.slice().reverse().slice(0, UI.more || 15).map(l => `<details><summary><span class="tag">${fmtD(l.date)}</span><span>${esc(l.name)}${l.dur ? `<br><span class="sm mut" style="font-weight:400">${N(l.dur)} דקות${l.wt ? ', מהשעון' : ''}</span>` : ''}</span></summary>${l.items.map(it => `<div class="kv sm"><span>${esc(EX[it.ex].n)}</span><span style="text-align:end">${it.sets ? it.sets.map(s => fmtSet(it.ex, s)).join('<br>') : (it.pn ? 'אימון ' + N(it.pn) + ', ' : '') + N(r1(it.min || 0)) + ' דק׳' + (it.km ? ', ' + N(it.km) + ' ק״מ' : '')}</span></div>`).join('')}<button class="link" style="color:var(--red)" data-act="delLog" data-id="${esc(l.id)}">מחק אימון</button></details>`).join('') || '<p class="mut">האימון הראשון שתסיים יופיע כאן.</p>'}${S.logs.length > (UI.more || 15) ? '<button class="btn sm" data-act="more">הצג עוד</button>' : ''}</section>`;
+VIEWS.hist = () => subTop('יומן אימונים', N(S.logs.length) + ' אימונים') + `<section class="tile">${S.logs.slice().reverse().slice(0, UI.more || 15).map(l => `<details><summary><span class="tag">${fmtD(l.date)}</span><span>${esc(l.name)}${l.dur ? `<br><span class="sm mut" style="font-weight:400">${N(l.dur)} דקות${l.wt ? ', מהשעון' : ''}</span>` : ''}</span></summary>${l.items.map(it => `<div class="kv sm"><span>${esc(EX[it.ex].n)}${it.g ? `<br><span class="mut">יעד ${goalTxt(it.ex, it.g)}${metGoal(it.sets, it.g) ? ' ✓' : ''}</span>` : ''}</span><span style="text-align:end">${it.sets ? it.sets.map(s => fmtSet(it.ex, s)).join('<br>') : (it.pn ? 'אימון ' + N(it.pn) + ', ' : '') + N(r1(it.min || 0)) + ' דק׳' + (it.km ? ', ' + N(it.km) + ' ק״מ' : '')}</span></div>`).join('')}<button class="link" style="color:var(--red)" data-act="delLog" data-id="${esc(l.id)}">מחק אימון</button></details>`).join('') || '<p class="mut">האימון הראשון שתסיים יופיע כאן.</p>'}${S.logs.length > (UI.more || 15) ? '<button class="btn sm" data-act="more">הצג עוד</button>' : ''}</section>`;
 VIEWS.data = () => {
   const pr = Object.entries(bestOf(S));
   return subTop('התקדמות ושיאים') + progTile() + `<section class="tile"><h2>שיאים אישיים</h2>${pr.length ? '<div>' + pr.map(([k, v]) => `<div class="kv"><span>${k === 'run' ? 'ריצה, 3 ק״מ ומעלה' : esc(EX[k].n)}<br><span class="sm mut">${fmtDY(v.date)}</span></span><b style="text-align:end">${k === 'run' ? `${N(v.km)} ק״מ ב־${N(mmss(v.min * 60))}` : fmtSet(k, v)}</b></div>`).join('') + '</div>' : '<p class="mut">השיא הראשון יופיע אחרי האימון הראשון.</p>'}</section>`;
@@ -1332,7 +1486,9 @@ function progHead(ex) {
 }
 const progSub = ex => ex === 'pace' ? 'דקות לק״מ בריצות שנרשם בהן מרחק. נמוך יותר הוא מהיר יותר.' : isKg(EX[ex].u) && !EX[ex].sec ? '1RM משוער מהסט הטוב בכל אימון.' : 'הסט הטוב בכל אימון.';
 function drawProg(id, ex) { if (!document.getElementById(id)) return; ex = progList().includes(ex) ? ex : progList()[0]; if (!ex) return; const p = progPts(ex).slice(-40); if (!p.length) return; lineChart(id, { x0: p[0].d, x1: p.length > 1 ? p[p.length - 1].d : addD(p[0].d, 7), pts: p, tf: ex === 'pace' ? v => mmss(v * 60) : null, label: 'התקדמות: ' + progName(ex), tip: q => `<b>${q.t}</b><br>${ex === 'pace' ? N(mmss(q.v * 60)) + ' לק״מ' : isKg(EX[ex].u) && !EX[ex].sec ? '1RM משוער ' + N(r1(q.v)) : ''} ${fmtD(q.d)}` }); }
-const progTile = () => { const l = progList(); if (!l.length) return '<section class="tile"><p class="mut">הגרף הראשון יופיע אחרי שני אימונים.</p></section>'; const ex = l.includes(UI.px) ? UI.px : l[0]; return `<section class="tile"><h2>התקדמות בתרגיל</h2><select id="px" aria-label="בחר תרגיל">${l.map(e => `<option value="${e}" ${e === ex ? 'selected' : ''}>${esc(progName(e))}</option>`).join('')}</select><p><b>${progHead(ex)}</b></p><div class="chart" id="cp"></div><p class="hint">${progSub(ex)}</p></section>`; };
+const progTile = () => { const l = progList(); if (!l.length) return '<section class="tile"><p class="mut">הגרף הראשון יופיע אחרי שני אימונים.</p></section>'; const ex = l.includes(UI.px) ? UI.px : l[0]; return `<section class="tile"><h2>התקדמות בתרגיל</h2><select id="px" aria-label="בחר תרגיל">${l.map(e => `<option value="${e}" ${e === ex ? 'selected' : ''}>${esc(progName(e))}</option>`).join('')}</select><p><b>${progHead(ex)}</b></p><div class="chart" id="cp"></div><p class="hint">${progSub(ex)}</p>${progLog(ex)}</section>`; };
+/* מה בוצע בכל אימון, מול היעד שנקבע */
+const progLog = ex => { if (ex === 'pace') return ''; const a = S.logs.flatMap(l => l.items.filter(i => i.ex === ex && i.sets).map(i => ({ d: l.date, i }))).slice(-8).reverse(); return `<div>${a.map(({ d, i }) => `<div class="kv sm"><span>${fmtD(d)}${i.g ? `<br><span class="mut">יעד ${goalTxt(ex, i.g)}${metGoal(i.sets, i.g) ? ' ✓' : ''}</span>` : ''}</span><span style="text-align:end">${i.sets.map(s => fmtSet(ex, s)).join('<br>')}</span></div>`).join('')}</div>`; };
 document.addEventListener('change', e => { if (e.target.id === 'px') { UI.px = e.target.value; render(); $('#px').focus({ preventScroll: true }); } });
 ACT.prog = d => { modal(`<h2>${esc(progName(d.ex))}</h2><p><b>${progHead(d.ex)}</b></p><div class="chart" id="cpm"></div><p class="hint">${progSub(d.ex)}</p><button class="btn pri" data-act="close">סגור</button>`); drawProg('cpm', d.ex); };
 

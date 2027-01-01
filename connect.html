@@ -25,6 +25,7 @@ function doPost(e) {
   if (p.t) store.setProperty('d' + day, String(p.t).slice(0, 2000));
   if (p.b) store.setProperty('c' + day, String(p.b).slice(0, 2000));
   if (p.w === 'start' || p.w === 'end') store.setProperty('w' + Date.now(), p.w);
+  if (p.m) minutes(store, String(p.m).slice(0, 90000));
   if (p.z || p.x) backup(store, p);
   var all = store.getProperties(), list = JSON.parse(all.bak || '[]');
   function keep(re, max) {
@@ -41,8 +42,33 @@ function doPost(e) {
     data: data,
     texts: keep(/^d\\d{4}-/, 40).map(get),
     cals: keep(/^c\\d{4}-/, 40).map(get),
+    mt: Number(all.mt) || 0,
+    mins: [].concat.apply([], keep(/^m\\d{4}-/, 30).map(function (k) { return JSON.parse(all[k]); })),
     works: keep(/^w\\d{13}$/, 60).map(function (k) { return { t: Number(k.slice(1)), k: all[k] === 'start' ? 's' : 'e' }; })
   });
+}
+
+// דקות התעמלות: שעת ההתחלה של כל דקה, בתבנית ISO 8601. נשמר לכל יום כטווחים של [דקה ראשונה, כמה דקות].
+function minutes(store, text) {
+  var got = text.match(/\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d(:\\d\\d)?(Z|[+-]\\d\\d:?\\d\\d)/g) || [], days = {}, put = {};
+  got.forEach(function (x) {
+    var t = Date.parse(x.replace(/([+-]\\d\\d)(\\d\\d)$/, '$1:$2'));
+    if (!t) return;
+    var d = 'm' + new Date(t).toISOString().slice(0, 10);
+    (days[d] = days[d] || {})[Math.floor(t / 60000)] = 1;
+  });
+  Object.keys(days).forEach(function (d) {
+    JSON.parse(store.getProperty(d) || '[]').forEach(function (r) { for (var i = 0; i < r[1]; i++) days[d][r[0] + i] = 1; });
+    var out = [];
+    Object.keys(days[d]).map(Number).sort(function (a, b) { return a - b; }).forEach(function (m) {
+      var l = out[out.length - 1];
+      if (l && m === l[0] + l[1]) l[1]++; else out.push([m, 1]);
+    });
+    put[d] = JSON.stringify(out.slice(-500));
+  });
+  if (!got.length) return;
+  put.mt = String(Date.now());
+  store.setProperties(put);
 }
 
 // שני עותקים: האחרון, ועותק ישן יותר למקרה שמשהו נמחק בטעות.

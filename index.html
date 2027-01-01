@@ -50,7 +50,7 @@ details.tile{display:block;padding-block:9px}details.tile[open]{padding-bottom:1
 .chip[aria-pressed=true]{background:var(--or);color:var(--on);font-weight:600}
 .chips.fill{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.chips.fill .chip{padding:8px 0}
 label.f{display:grid;gap:6px;font-weight:500}label.f small,.hint{font-weight:400;color:var(--mut);font-size:14px}
-input[type=text],input[type=number],input[type=date],textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:#16171a;font-size:17px}
+input[type=text],input[type=time],input[type=number],input[type=date],textarea{width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:#16171a;font-size:17px}
 input.bad{border-color:var(--red)}.err{color:var(--red);font-size:14px}
 .step{display:grid;grid-template-columns:58px minmax(0,1fr) 58px;gap:8px;align-items:center}
 .step button{height:58px;border-radius:17px;background:var(--tile2);font-size:28px;font-weight:500;line-height:1}
@@ -119,7 +119,7 @@ ol.steps{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:15px}
 <main id="app"></main><div id="nav"></div><div id="bar"></div>
 <script>
 'use strict';
-const VERSION = '0103962b6a57';
+const VERSION = '7c0e9b8f41a7';
 /* ===== לוגיקה: תאריכים, תרגילים, בניית תוכנית, התקדמות, יעדים ===== */
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const DAYS_S = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -384,7 +384,7 @@ const COOL = {
 
 /* ===== מצב ושמירה ===== */
 const KEY = 'fit.state.v1', KEY_PREV = 'fit.state.prev';
-const blank = () => ({ v: 1, savedAt: 0, profile: null, plan: null, goal: null, logs: [], active: null, weeks: {}, weigh: {}, waist: {}, nut: {}, rec: {}, deloads: [], dlOff: null, kcalAdj: 0, reviews: {}, lastExport: null, cloud: false, draft: null, run: null, swaps: {}, steps: {}, stepSet: null, stepMail: false, prog: { i: 0, at: 0, v: 2 }, mine: [], build: null, weighAt: {}, burn: {}, watch: { ev: [], seen: 0 } });
+const blank = () => ({ v: 1, savedAt: 0, profile: null, plan: null, goal: null, logs: [], active: null, weeks: {}, weigh: {}, waist: {}, nut: {}, rec: {}, deloads: [], dlOff: null, kcalAdj: 0, reviews: {}, lastExport: null, cloud: false, draft: null, run: null, swaps: {}, steps: {}, stepSet: null, stepMail: false, prog: { i: 0, at: 0, v: 2 }, mine: [], build: null, weighAt: {}, burn: {}, watch: { ev: [], seen: 0, min: [], mt: 0 } });
 const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(toD(s)) && iso(toD(s)) === s;
 const num = (x, a, b) => typeof x === 'number' && isFinite(x) && x >= a && x <= b;
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
@@ -404,6 +404,11 @@ function cleanProfile(p) {
 }
 const cleanPlanItems = a => (Array.isArray(a) ? a : []).slice(0, 20).map(i => { i = obj(i); return Object.hasOwn(EX, i.ex) && EX[i.ex].u !== 'cardio' && num(i.sets, 1, 10) && num(i.lo, 1, 600) && num(i.hi, 1, 600) && num(i.rest, 0, 600) ? { ex: i.ex, sets: Math.round(i.sets), lo: i.lo, hi: i.hi, rest: i.rest, ...(num(i.r, 1, 600) ? { r: Math.round(i.r) } : {}), ...(isKg(EX[i.ex].u) && num(i.w, .25, 1000) ? { w: i.w } : {}) } : null; }).filter((x, k, l) => x && l.findIndex(y => y && y.ex === x.ex) === k);
 const cleanEvents = a => (Array.isArray(a) ? a : []).filter(e => num(obj(e).t, 1e12, 1e14) && ['s', 'e'].includes(e.k)).map(e => ({ t: e.t, k: e.k })).sort((x, y) => x.t - y.t).slice(-400);
+/* דקות התעמלות מהשעון: טווחים של [דקה ראשונה מאז 1970, כמה דקות], ממוזגים וממוינים, 30 הימים האחרונים */
+const cleanMins = a => {
+  const o = []; for (const r of (Array.isArray(a) ? a : []).filter(r => Array.isArray(r) && Number.isInteger(r[0]) && num(r[0], 2e7, 1e8) && Number.isInteger(r[1]) && num(r[1], 1, 1440)).sort((x, y) => x[0] - y[0])) { const l = o[o.length - 1]; if (l && r[0] <= l[0] + l[1]) l[1] = Math.max(l[1], r[0] + r[1] - l[0]); else o.push([r[0], r[1]]); }
+  const end = o.length ? o[o.length - 1][0] : 0; return o.filter(r => r[0] > end - 30 * 1440).slice(-1500);
+};
 function cleanItem(it) {
   it = obj(it); if (!Object.hasOwn(EX, it.ex)) return null;
   if (EX[it.ex].u === 'cardio') {
@@ -451,7 +456,7 @@ function normalize(raw) {
   const wo = x => { x = obj(x); const items = cleanPlanItems(x.items); return { id: str(x.id, 40).replace(/[^\w-]/g, '') || 'm' + Math.random().toString(36).slice(2), name: str(x.name, 60) || 'אימון כוח', items }; };
   s.mine = (Array.isArray(r.mine) ? r.mine : []).slice(0, 60).map(wo).filter(x => x.items.length);
   if (r.build && typeof r.build === 'object') s.build = { ...wo(r.build), name: str(r.build.name, 60) };
-  const wc = obj(r.watch); s.watch = { ev: cleanEvents(wc.ev), seen: num(wc.seen, 0, 1e14) ? wc.seen : 0 };
+  const wc = obj(r.watch); s.watch = { ev: cleanEvents(wc.ev), seen: num(wc.seen, 0, 1e14) ? wc.seen : 0, min: cleanMins(wc.min), mt: num(wc.mt, 0, 1e14) ? wc.mt : 0 };
   const a = obj(r.active);
   if (s.plan && isDate(a.date) && Array.isArray(a.items) && num(a.t0, 0, 1e14)) {
     const its = a.items.map(i => { const q = cleanItem(i), t = obj(obj(i).t); if (!q) return null; if (q.sets) { if (!q.sets.length || !num(t.lo, 1, 2000) || !num(t.hi, 1, 2000)) return null; q.t = { lo: t.lo, hi: t.hi, rest: num(t.rest, 0, 600) ? t.rest : 60, w: num(t.w, 0, 1000) ? t.w : null, msg: str(t.msg, 200) }; if (typeof i.o === 'string' && Object.hasOwn(EX, i.o)) q.o = i.o; } else {
@@ -1316,10 +1321,26 @@ document.addEventListener('input', e => { if (e.target.id === 'b-name' && S.buil
 /* התחלה וסיום מגיעים כאירועים. סיום בלי התחלה תוך 5 שעות נשמר בלי משך, ופחות מדקה הוא הפעלה בטעות */
 function watchAll() { const o = []; let s = 0; for (const e of S.watch.ev) if (e.k === 's') s = e.t; else { o.push({ a: s && e.t - s < 18e6 ? s : 0, b: e.t }); s = 0; } return o.filter(x => !x.a || x.b - x.a >= 6e4); }
 const watchDone = () => watchAll().filter(x => x.b > S.watch.seen && Date.now() - x.b < 3 * 864e5);
+/* הקיצור שולח גם את דקות ההתעמלות. רצף של 10 דקות פעילות, עם הפסקות של עד 5 דקות, הוא אימון.
+   אימונים צמודים נראים כמו אימון אחד, ולכן אפשר לקבוע שעות, והשאר נשאל אחריו */
+const logSpan = l => [l.at - (l.dur || 0) * 6e4, l.at];
+function minBlocks() {
+  const o = []; for (const [m, n] of S.watch.min) { const a = m * 6e4, b = a + n * 6e4, l = o[o.length - 1]; if (l && a - l.b <= 5 * 6e4) { l.b = b; l.on += n; } else o.push({ a, b, on: n, mins: true }); }
+  const ev = watchAll().filter(x => x.a); return o.filter(x => x.on >= 10 && !ev.some(e => e.a < x.b && e.b > x.a));
+}
+/* מה שנשאר אחרי מה שכבר נרשם. רצף שעוד לא נגמר מחכה לעדכון הבא */
+function minNew() {
+  const o = []; for (const x of minBlocks()) {
+    if (x.b <= S.watch.seen || Date.now() - x.b > 3 * 864e5 || x.b + 6 * 6e4 > S.watch.mt) continue; let p = [[Math.max(x.a, S.watch.seen), x.b]];
+    for (const l of S.logs) if (l.at) { const [a, b] = logSpan(l); p = p.flatMap(([c, d]) => a < d && b > c ? [[c, a], [b, d]] : [[c, d]]); }
+    for (const [a, b] of p) if (b - a >= 5 * 6e4) o.push({ a, b, mins: true });
+  } return o;
+}
+const watchNew = () => [...watchDone(), ...minNew()].sort((x, y) => x.b - y.b);
 /* היסטוריה: כל מה שהשעון דיווח, עם שם האימון שנרשם באותו זמן */
 function watchHist() {
-  const a = watchAll().reverse(), n = UI.more || 10;
-  return `<section class="tile"><div class="row"><h2>אימונים מהשעון</h2>${a.length ? `<span class="mut">${N(a.length)}</span>` : ''}</div>${a.length ? `<div>${a.slice(0, n).map(x => { const l = S.logs.find(l => l.at && Math.abs(l.at - x.b) < 45 * 6e4); return `<div class="kv"><span>${l ? esc(l.name) : 'אימון'}<br><span class="sm mut">${fmtD(iso(new Date(x.b)))}, ${x.a ? hm(x.a) + ' עד ' + hm(x.b) : 'הסתיים ב־' + hm(x.b)}</span></span><b>${x.a ? N(Math.round((x.b - x.a) / 6e4)) + ' דקות' : ''}</b></div>`; }).join('')}</div>${a.length > n ? '<button class="btn sm" data-act="more">הצג עוד</button>' : ''}` : '<p class="mut">האימון הראשון שתתחיל ותסיים בשעון יופיע כאן.</p>'}<button class="link" data-act="sub" data-k="hist">לכל האימונים, גם בלי שעון</button></section>`;
+  const a = [...watchAll(), ...minBlocks()].sort((x, y) => y.b - x.b), n = UI.more || 10, nm = x => x.mins ? S.logs.filter(l => { if (!l.at) return 0; const [a, b] = logSpan(l); return a < x.b && b > x.a; }).map(l => esc(l.name)).join(', ') : esc(S.logs.find(l => l.at && Math.abs(l.at - x.b) < 45 * 6e4)?.name || '');
+  return `<section class="tile"><div class="row"><h2>אימונים מהשעון</h2>${a.length ? `<span class="mut">${N(a.length)}</span>` : ''}</div>${a.length ? `<div>${a.slice(0, n).map(x => { return `<div class="kv"><span>${nm(x) || 'אימון'}<br><span class="sm mut">${fmtD(iso(new Date(x.b)))}, ${x.a ? hm(x.a) + ' עד ' + hm(x.b) : 'הסתיים ב־' + hm(x.b)}</span></span><b>${x.a ? N(Math.round((x.b - x.a) / 6e4)) + ' דקות' : ''}</b></div>`; }).join('')}</div>${a.length > n ? '<button class="btn sm" data-act="more">הצג עוד</button>' : ''}` : '<p class="mut">האימון הראשון שתתחיל ותסיים בשעון יופיע כאן.</p>'}<button class="link" data-act="sub" data-k="hist">לכל האימונים, גם בלי שעון</button></section>`;
 }
 /* האימון הפתוח הסתיים בשעון */
 const watchEnd = () => { const A = S.active; if (!A || A.end) return 0; const x = watchDone().filter(x => x.b > A.t0 + 6e4).pop(); return x ? x.b : 0; };
@@ -1328,12 +1349,16 @@ function watchTake() {
   let ch = false; for (const x of watchDone()) { if (S.active && !S.active.end && x.b > S.active.t0) break; const l = S.logs.find(l => l.at && Math.abs(l.at - x.b) < 45 * 6e4 && !l.wt); if (!l) break; l.wt = true; if (x.a && l.items.every(i => i.sets)) l.dur = clamp(Math.round((x.b - x.a) / 6e4), 1, 600); S.watch.seen = x.b; ch = true; } return ch;
 }
 function watchTile() {
-  if (S.active) return ''; const x = watchDone()[0]; if (!x) return ''; const d = iso(new Date(x.b)), m = x.a ? Math.round((x.b - x.a) / 6e4) : 0, bt = (k, n) => `<button class="btn sm" data-act="watchAs" data-k="${k}" data-b="${x.b}">${n}</button>`;
-  return `<section class="tile"><h2>אימון מהשעון</h2><p>${d === today() ? 'היום' : fmtD(d)}, ${x.a ? hm(x.a) + ' עד ' + hm(x.b) + ', ' + N(m) + ' דקות' : 'הסתיים ב־' + hm(x.b)}. מה זה היה?</p><div class="g2">${bt('prog', 'ריצה, אימון ' + nextRun(S).n)}${bt('str', 'כוח')}${bt('walk', 'הליכה')}${bt('run', 'ריצה חופשית')}</div><button class="link" data-act="watchAs" data-k="no" data-b="${x.b}">אל תשמור</button></section>`;
+  if (S.active) return ''; const x = watchNew()[0]; if (!x) return ''; const d = iso(new Date(x.b)), m = x.a ? Math.round((x.b - x.a) / 6e4) : 0, bt = (k, n) => `<button class="btn sm" data-act="watchAs" data-k="${k}" data-b="${x.b}">${n}</button>`, tm = (id, n, v) => `<label class="f">${n}<input id="${id}" type="time" dir="ltr" value="${hm(v)}"></label>`;
+  return `<section class="tile"><h2>אימון מהשעון</h2><p>${d === today() ? 'היום' : fmtD(d)}, ${x.a ? hm(x.a) + ' עד ' + hm(x.b) + ', ' + N(m) + ' דקות' : 'הסתיים ב־' + hm(x.b)}. מה זה היה?</p>${x.mins ? `<div class="g2">${tm('wt-a', 'התחלה', x.a)}${tm('wt-b', 'סיום', x.b)}</div><p class="sm mut">היו כמה אימונים ברצף? קבע את השעות של הראשון. אחרי השמירה תישאל על השאר.</p>` : ''}<div class="g2">${bt('prog', 'ריצה, אימון ' + nextRun(S).n)}${bt('str', 'כוח')}${bt('walk', 'הליכה')}${bt('bike', 'אופניים או אליפטי')}${bt('run', 'ריצה חופשית')}</div><button class="link" data-act="watchAs" data-k="no" data-b="${x.b}">אל תשמור</button></section>`;
 }
+/* השעה שנבחרה, ביום של האימון. בלי שינוי נשמרת השעה המקורית. אימון שעובר חצות מותר */
+function pickT(id, t) { const v = $('#' + id)?.value; if (!v || v === hm(t)) return t; const d = new Date(t), [h, m] = v.split(':'); d.setHours(+h, +m, 0, 0); const q = d.getTime(); return q - t > 432e5 ? q - 864e5 : t - q > 432e5 ? q + 864e5 : q; }
 ACT.watchAs = d => {
-  const x = watchDone().find(x => x.b === +d.b); if (!x) return render(); if (d.k === 'no') { S.watch.seen = x.b; save(); return render(); }
-  const o = { t0: x.a || x.b - 30 * 6e4, end: x.b }; if (d.k === 'prog') startRun(nextRun(S).n, o); else if (d.k === 'str') open_('cardio', 'אימון כוח', [{ ex: 'str_any', d: false, min: null, km: null, t: { min: 45, txt: '', note: '' } }], o); else startFree(d.k, o); ACT.finish();
+  const x = watchNew().find(x => x.b === +d.b); if (!x) return render(); let a = x.a, b = x.b;
+  if (x.mins) { a = pickT('wt-a', a); b = pickT('wt-b', b); if (!(b - a >= 6e4) || b > Date.now() || a >= x.b || b <= x.a) return toast('בדוק את השעות'); }
+  if (d.k === 'no') { S.watch.seen = b; save(); return render(); }
+  const o = { t0: a || b - 30 * 6e4, end: b }; if (d.k === 'prog') startRun(nextRun(S).n, o); else if (d.k === 'str') open_('cardio', 'אימון כוח', [{ ex: 'str_any', d: false, min: null, km: null, t: { min: 45, txt: '', note: '' } }], o); else startFree(d.k, o); ACT.finish();
 };
 
 /* ===== מסך ראשי ===== */
@@ -1764,7 +1789,7 @@ const Link = {
       let o; try { o = JSON.parse(await r.text()); } catch { throw { code: 'deploy' }; }
       if (obj(o).ok !== true) throw { code: obj(o).error === 'key' ? 'key' : 'deploy' };
       const tx = a => Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 60) : [];
-      return { texts: tx(o.texts), cals: tx(o.cals), works: cleanEvents(o.works), baks: Array.isArray(o.baks) ? o.baks.map(obj).filter(b => num(b.at, 1e12, 1e14)).slice(0, 2).map(b => ({ at: b.at, s: typeof b.s === 'string' ? b.s.slice(0, 60) : '' })) : null, data: typeof o.data === 'string' ? o.data : '' };
+      return { texts: tx(o.texts), cals: tx(o.cals), works: cleanEvents(o.works), mins: cleanMins(o.mins), mt: num(o.mt, 1e12, 1e14) ? o.mt : 0, baks: Array.isArray(o.baks) ? o.baks.map(obj).filter(b => num(b.at, 1e12, 1e14)).slice(0, 2).map(b => ({ at: b.at, s: typeof b.s === 'string' ? b.s.slice(0, 60) : '' })) : null, data: typeof o.data === 'string' ? o.data : '' };
     } finally { clearTimeout(t); }
   }
 };
@@ -1793,8 +1818,8 @@ Mail.sync = async function (user) {
   try {
     const got = await Link.fetch(l); Bak.seen(got.baks); const read = (a, m) => { let n = 0; for (const t of a) { const x = parseSteps(pairSteps(t)); for (const k in x) { m[k] = Math.max(m[k] || 0, x[k]); n++; } } return n; };
     const n = read(got.texts, S.steps), c = read(got.cals, S.burn), bad = !n && got.texts.length ? got.texts : !c && got.cals.length ? got.cals : null; ok = true;
-    const ev = cleanEvents([...S.watch.ev, ...got.works].filter((e, i, a) => a.findIndex(q => q.t === e.t && q.k === e.k) === i)), fresh = ev.length !== S.watch.ev.length; S.watch.ev = ev; const took = watchTake();
-    this.msg = bad ? 'הגיע מהקיצור טקסט שלא הצלחתי לקרוא. צלם ושלח: ' + (bad[bad.length - 1].replace(/\s+/g, ' ').trim().slice(0, 700) || '(ריק)') : n || c || ev.length ? '' : 'החיבור תקין, אבל עוד לא הגיעו נתונים. הפעל את הקיצור באייפון ולחץ שוב.';
+    const ev = cleanEvents([...S.watch.ev, ...got.works].filter((e, i, a) => a.findIndex(q => q.t === e.t && q.k === e.k) === i)), mn = cleanMins([...S.watch.min, ...got.mins]), fresh = ev.length !== S.watch.ev.length || got.mt > S.watch.mt; S.watch.ev = ev; S.watch.min = mn; S.watch.mt = Math.max(S.watch.mt, got.mt); const took = watchTake();
+    this.msg = bad ? 'הגיע מהקיצור טקסט שלא הצלחתי לקרוא. צלם ושלח: ' + (bad[bad.length - 1].replace(/\s+/g, ' ').trim().slice(0, 700) || '(ריק)') : n || c || ev.length || mn.length ? '' : 'החיבור תקין, אבל עוד לא הגיעו נתונים. הפעל את הקיצור באייפון ולחץ שוב.';
     if (n || c || fresh || took) { S.stepMail = true; save(); }
   } catch (e) { this.msg = this.why(e?.code); }
   this.busy = false;
@@ -1810,7 +1835,7 @@ ACT.stepsOpen = () => {
   ${l ? `<details ${on ? '' : 'open'}><summary>הקיצור באייפון</summary><div style="display:grid;gap:10px"><div class="g2"><button class="btn sm" data-act="linkCopy" data-k="url">העתק כתובת</button><button class="btn sm" data-act="linkCopy" data-k="key">העתק קוד סודי</button></div>
   <h3>צעדים</h3><ol class="steps"><li>"חיפוש דגימות בריאות": סוג צעדים, 7 הימים האחרונים, מקור השעון, קיבוץ לפי יום.</li><li>"מלל": המשתנה עם הערך, ואחריו המשתנה עם תאריך ההתחלה.</li><li>"קבלת תוכן של כתובת אינטרנט": הכתובת, שיטה POST, בקשת גוף טופס. שדה ${E('k')} עם הקוד הסודי, ושדה ${E('t')} עם המלל.</li></ol>
   <h3>קלוריות</h3><p class="sm">באותו קיצור, שוב אותן שלוש פעולות. הסוג הוא אנרגיה פעילה, והשדה השני נקרא ${E('b')} במקום ${E('t')}.</p>
-  <h3>אימונים</h3><p class="sm">שתי אוטומציות מסוג "אימון ב־Apple Watch", אחת להתחלה ואחת לסיום. בכל אחת פעולה אחת: "קבלת תוכן של כתובת אינטרנט" עם ${E('k')}, ושדה ${E('w')} עם ${E('start')} או ${E('end')}.</p>
+  <h3>אימונים</h3><p class="sm">קיצור נפרד, שלוש פעולות: "חיפוש דגימות בריאות" מסוג דקות התעמלות, 7 הימים האחרונים, מקור השעון, בלי קיבוץ. "מלל" עם תאריך ההתחלה בתבנית ISO 8601 כולל שעה. "קבלת תוכן של כתובת אינטרנט" עם ${E('k')}, ושדה ${E('m')} עם המלל. רצף של 10 דקות ומעלה יופיע באפליקציה כאימון.</p>
   <h3>עדכון לבד</h3><p class="sm">אוטומציה מסוג יישום, "נפתח", על אפליקציה שאתה פותח כמה פעמים ביום. נתוני הבריאות נעולים כשהאייפון נעול, ולכן שעה קבועה פחות אמינה.</p></div></details>
   <button class="btn pri" data-act="mailSync">${on ? 'עדכן עכשיו' : 'בדוק והבא נתונים'}</button>` : `<ol class="steps"><li>במחשב פתח את <a href="connect.html" target="_blank" rel="noopener">דף החיבור</a> ופעל לפיו. בסוף תקבל קוד חיבור.</li><li>הדבק אותו כאן, באייפון.</li></ol><label class="f">קוד חיבור<input id="st-l" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn pri" data-act="linkSave">חבר</button>`}<p class="sm" id="st-m" role="status">${esc(Mail.msg)}</p>
   <details><summary>בלי Google: הדבקה</summary><label class="f"><small>בקיצור, במקום ${E('Get Contents of URL')}, בחר ${E('Copy to Clipboard')}. הפעל אותו, ואז לחיצה ארוכה כאן ו"הדבק".</small><textarea id="st-p" rows="2" dir="ltr" autocomplete="off" aria-label="הדבקת צעדים"></textarea></label></details>
